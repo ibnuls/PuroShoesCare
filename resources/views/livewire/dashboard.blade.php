@@ -55,11 +55,40 @@
         </div>
     @endif
     @if ($weekly)
-        <div class="overview-row {{ $branchSales->isEmpty() ? 'overview-single' : '' }}">
+        @php
+            $isAdminCabang = $actor->isRole('admin');
+            $activeStatuses = ['WAITING_PICKUP','PICKING_UP','WAITING_HANDOVER','WAITING_TECH','CLEANING','WAITING_QC','REWORK','READY_DELIVERY','OUT_FOR_DELIVERY','READY_COLLECTION'];
+            $activeCount   = $counts->only($activeStatuses)->sum();
+            $verifiedCount = $counts->get('COMPLETE', 0);
+            $pendingCount  = $counts->get('PENDING_PAYMENT', 0);
+        @endphp
+        <div class="overview-row {{ ($branchSales->isEmpty() && !$isAdminCabang) ? 'overview-single' : '' }}">
             <section class="report-card">
                 <div class="report-card-head"><div><span class="eyebrow">FINANCIAL SNAPSHOT</span><h2>Penjualan 7 hari terakhir</h2></div><span class="report-tag">Pembayaran terverifikasi</span></div>
                 @include('partials.staff.weekly-chart')
             </section>
+            @if ($isAdminCabang)
+                <section class="report-card branch-pulse-card">
+                    <div class="report-card-head">
+                        <div><span class="eyebrow">BRANCH PULSE</span><h2>Ringkasan operasional</h2></div>
+                    </div>
+                    <div class="branch-pulse-rows">
+                        <div class="branch-pulse-row">
+                            <span>Sudah diverifikasi</span>
+                            <strong>{{ $verifiedCount }} pesanan</strong>
+                        </div>
+                        <div class="branch-pulse-row">
+                            <span>Perlu ditindaklanjuti</span>
+                            <strong>{{ $pendingCount }} pembayaran</strong>
+                        </div>
+                        <div class="branch-pulse-row">
+                            <span>Pesanan masih berjalan</span>
+                            <strong>{{ $activeCount }} pesanan</strong>
+                        </div>
+                    </div>
+                    <a class="report-link" href="{{ route('staff.manage', 'promos') }}" wire:navigate>Kelola promo cabang ↗</a>
+                </section>
+            @endif
             @if ($branchSales->isNotEmpty())
                 <section class="report-card">
                     <div class="report-card-head"><div><span class="eyebrow">PER BRANCH</span><h2>Penjualan per cabang</h2></div></div>
