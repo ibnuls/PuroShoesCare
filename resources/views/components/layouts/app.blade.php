@@ -18,7 +18,7 @@
 </head>
 <body @class(['puro-home' => request()->routeIs('home')])>
     @php
-        $staffPage = request()->routeIs('staff.dashboard', 'staff.order', 'staff.manage');
+        $staffPage = request()->routeIs('staff.dashboard', 'staff.order', 'staff.manage', 'staff.audit');
     @endphp
     <a href="#{{ $staffPage ? 'main-content' : 'app' }}" class="skip-link">Langsung ke konten</a>
     @if ($staffPage)

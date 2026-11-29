@@ -6,6 +6,7 @@ use App\Http\Controllers\LogoutController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\PosterController;
 use App\Http\Controllers\ReportController;
+use App\Livewire\AuditLogs;
 use App\Livewire\Booking;
 use App\Livewire\Dashboard;
 use App\Livewire\Management;
@@ -32,6 +33,7 @@ Route::get('/staff/login', StaffLogin::class)->middleware('guest')->name('login'
 Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/staff/logout', LogoutController::class)->name('logout');
     Route::get('/staff', Dashboard::class)->name('staff.dashboard');
+    Route::get('/staff/audit', AuditLogs::class)->name('staff.audit');
     Route::get('/staff/orders/{id}', Dashboard::class)->whereNumber('id')->name('staff.order');
     Route::get('/staff/manage/{tab}', Management::class)->where('tab', 'catalog|branches|qris|accounts|permissions|promos|reports|knowledge')->name('staff.manage');
     Route::get('/media/{media}', [MediaController::class, 'show'])->name('media.private');

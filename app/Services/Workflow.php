@@ -51,9 +51,17 @@ class Workflow
         $this->check(! $o->isClosed(), 'Pesanan sudah ditutup.');
     }
 
-    public function audit(?StaffUser $u, string $type, int|string $id, string $action, string $summary): void
+    public function audit(?StaffUser $u, string $type, int|string $id, string $action, string $summary, ?int $branchId = null, ?string $actorRole = null): void
     {
-        AuditLog::create(['actor_id' => $u?->id, 'entity_type' => $type, 'entity_key' => (string) $id, 'action' => $action, 'safe_summary' => $summary]);
+        AuditLog::create([
+            'actor_id' => $u?->id,
+            'branch_id' => $branchId ?? $u?->branch_id,
+            'actor_role' => $actorRole ?? $u?->role?->code ?? 'SYSTEM',
+            'entity_type' => $type,
+            'entity_key' => (string) $id,
+            'action' => $action,
+            'safe_summary' => mb_substr($summary, 0, 500),
+        ]);
     }
 
     private function state(Order $o, string $status, ?StaffUser $u, string $note, string $kind = 'STAFF'): void
@@ -62,6 +70,13 @@ class Workflow
         $o->status = $status;
         $o->save();
         OrderStatusHistory::create(['order_id' => $o->id, 'sequence_no' => ($o->history()->max('sequence_no') ?? 0) + 1, 'from_status' => $before, 'to_status' => $status, 'actor_kind' => $u ? 'STAFF' : $kind, 'actor_id' => $u?->id, 'note' => $note]);
+        $fromLabel = Puro::STATES[$before] ?? $before;
+        $toLabel = Puro::STATES[$status] ?? $status;
+        $action = $before === $status ? 'ORDER_CREATED' : 'ORDER_STATUS';
+        $summary = $before === $status
+            ? "Pesanan #{$o->id} dibuat ({$toLabel})."
+            : "Status pesanan #{$o->id}: {$fromLabel} → {$toLabel}. {$note}";
+        $this->audit($u, 'order', $o->id, $action, $summary, $o->branch_id, $u ? $u->role?->code : $kind);
     }
 
     public function book(array $data, array $photos, string $sessionId): Order
@@ -250,13 +265,14 @@ class Workflow
             $s->update(['decision' => $accept ? 'VERIFIED' : 'REJECTED', 'reviewed_by' => $u->id, 'reviewed_at' => now(), 'review_reason' => $accept ? 'Referensi dan mutasi dikonfirmasi admin.' : $this->text($reason)]);
             if (! $accept) {
                 $this->state($o, 'PAYMENT_REJECTED', $u, 'Bukti pembayaran ditolak. Customer dapat mengirim bukti ulang.');
+                $this->audit($u, 'order', $o->id, 'PAYMENT_REJECTED', "Bukti pembayaran pesanan #{$o->id} ditolak admin.", $o->branch_id);
 
                 return;
             }
             VerifiedPayment::create(['order_id' => $o->id, 'submission_id' => $s->id]);
             $next = $q->kind === 'LOGISTICS' ? 'READY_DELIVERY' : ($o->receipt()->exists() ? 'WAITING_TECH' : ($o->fulfilment_mode === 'BOTH' ? 'WAITING_PICKUP' : 'WAITING_HANDOVER'));
             $this->state($o, $next, $u, 'Pembayaran diverifikasi.');
-            $this->audit($u, 'order', $o->id, 'PAYMENT_VERIFIED', 'Bukti terbaru diverifikasi manual.');
+            $this->audit($u, 'order', $o->id, 'PAYMENT_VERIFIED', "Pembayaran pesanan #{$o->id} diverifikasi manual.", $o->branch_id);
         });
     }
 

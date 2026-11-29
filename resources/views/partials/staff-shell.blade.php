@@ -10,8 +10,9 @@
         'promos' => $isSuper ? 'Promo Global' : 'Promo Cabang',
         'reports' => 'Analitik Penjualan',
         'knowledge' => 'Dokumen Chatbot',
+        'audit' => 'Audit Log',
     ];
-    $activeTab = request()->route('tab');
+    $activeTab = request()->routeIs('staff.audit') ? 'audit' : request()->route('tab');
 @endphp
 <div class="staff-app" x-data="{ staffMenu: false }" :class="{ 'staff-menu-open': staffMenu }" @keydown.escape.window="staffMenu = false">
     <aside class="staff-sidebar">

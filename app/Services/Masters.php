@@ -158,7 +158,7 @@ class Masters
                 $b->media_hidden = false;
             }
             $b->save();
-            $this->flow->audit($u, 'branch', $b->id, 'SAVE', 'Konfigurasi cabang disimpan.');
+            $this->flow->audit($u, 'branch', $b->id, 'SAVE', 'Konfigurasi cabang disimpan.', $b->id);
             if ($qrisImage) {
                 $this->publishQris($group, $u, $qrisImage);
                 $this->flow->audit($u, 'qris', $group->id, 'PUBLISH', 'QRIS grup diperbarui melalui pengaturan cabang.');
@@ -237,7 +237,7 @@ class Masters
             }
             $p->save();
             $p->versions()->create(['version' => ($p->versions()->max('version') ?? 0) + 1, 'percent' => $d['percent'], 'cap_amount' => $d['cap_amount'], 'starts_at' => $d['starts_at'] ?: null, 'ends_at' => $d['ends_at'] ?: null, 'created_by' => $u->id]);
-            $this->flow->audit($u, 'promotion', $p->id, 'PUBLISH', 'Versi promo disimpan.');
+            $this->flow->audit($u, 'promotion', $p->id, 'PUBLISH', 'Versi promo disimpan.', $p->branch_id);
         });
     }
 
@@ -248,7 +248,7 @@ class Masters
             $this->check($u->fresh()->allows('promos') && ($u->fresh()->isRole('superadmin') || ($u->isRole('admin') && $p->branch_id === $u->branch_id)), 'Promo di luar akses Anda.');
             if ($p->archived_at === null) {
                 $p->update(['active' => false, 'archived_at' => now()]);
-                $this->flow->audit($u, 'promotion', $id, 'ARCHIVE', 'Promo diarsipkan dan riwayat transaksi dipertahankan.');
+                $this->flow->audit($u, 'promotion', $id, 'ARCHIVE', 'Promo diarsipkan dan riwayat transaksi dipertahankan.', $p->branch_id);
             }
         });
     }
@@ -261,7 +261,7 @@ class Masters
             $promo = Promotion::whereNull('archived_at')->lockForUpdate()->findOrFail($id);
             abort_unless($user->isRole('superadmin') || ($user->isRole('admin') && $promo->branch_id === $user->branch_id), 403);
             $promo->update(['active' => ! $promo->active]);
-            $this->flow->audit($user, 'promotion', $id, $promo->active ? 'ACTIVATE' : 'DEACTIVATE', 'Status promo diperbarui.');
+            $this->flow->audit($user, 'promotion', $id, $promo->active ? 'ACTIVATE' : 'DEACTIVATE', 'Status promo diperbarui.', $promo->branch_id);
         });
     }
 
@@ -293,7 +293,7 @@ class Masters
                 $a->password_hash = Hash::make($d['password']);
             }
             $a->save();
-            $this->flow->audit($u, 'staff', $a->id, 'SAVE', 'Akun staf diperbarui.');
+            $this->flow->audit($u, 'staff', $a->id, 'SAVE', 'Akun staf diperbarui.', $a->branch_id);
         });
     }
 
@@ -313,7 +313,7 @@ class Masters
                 $this->check(StaffUser::where('active', true)->where('id', '<>', $id)->whereHas('role', fn ($q) => $q->where('code', 'superadmin'))->exists(), 'Minimal satu Super Admin aktif diperlukan.');
             }
             $account->update(['active' => $active, 'archived_at' => $archive ? now() : null]);
-            $this->flow->audit($user, 'staff', $id, $archive ? 'ARCHIVE' : ($active ? 'ACTIVATE' : 'DEACTIVATE'), 'Akses akun diperbarui.');
+            $this->flow->audit($user, 'staff', $id, $archive ? 'ARCHIVE' : ($active ? 'ACTIVATE' : 'DEACTIVATE'), 'Akses akun diperbarui.', $account->branch_id);
         });
     }
 

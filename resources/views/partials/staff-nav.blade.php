@@ -1,11 +1,12 @@
 @php
     $groups = [
-        'Workspace' => $isSuper ? ['dashboard', 'reports'] : ['dashboard'],
+        'Workspace' => $isSuper ? ['dashboard', 'reports', 'audit'] : ['dashboard', 'audit'],
         $isSuper ? 'Pengaturan Pusat' : 'Operasional Cabang' => $isSuper ? ['branches', 'promos', 'accounts', 'permissions'] : ['promos', 'accounts', 'reports'],
         'Konten Publik' => ['catalog', 'knowledge'],
     ];
     $icons = [
         'dashboard' => '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+        'audit' => '<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6m-6 4h4"/>',
         'reports' => '<path d="M3 4v16h18M8 15v-4m5 4V8m5 7V5"/>',
         'catalog' => '<path d="M4 5h16v14H4zM8 9h8m-8 4h8"/>',
         'branches' => '<path d="M3 10 5 4h14l2 6v10H3zM3 10h18m-13 10v-6h8v6"/>',
@@ -19,16 +20,25 @@
 <nav id="staff-nav" class="staff-navigation" aria-label="Navigasi staf" @click="staffMenu = false">
     @foreach ($groups as $group => $tabs)
         @php
-            $visibleTabs = array_filter($tabs, fn ($tab) => $tab === 'dashboard' || $actor->allows($tab));
+            $visibleTabs = array_filter($tabs, fn ($tab) => in_array($tab, ['dashboard', 'audit'], true) || $actor->allows($tab));
         @endphp
         @if ($visibleTabs)
             <div class="sidebar-group">
                 <div class="sidebar-caption">{{ $group }}</div>
                 @foreach ($visibleTabs as $tab)
                     @php
-                        $active = $tab === 'dashboard' ? request()->routeIs('staff.dashboard', 'staff.order') : $activeTab === $tab || ($tab === 'branches' && $activeTab === 'qris');
+                        $active = match ($tab) {
+                            'dashboard' => request()->routeIs('staff.dashboard', 'staff.order'),
+                            'audit' => request()->routeIs('staff.audit'),
+                            default => $activeTab === $tab || ($tab === 'branches' && $activeTab === 'qris'),
+                        };
+                        $href = match ($tab) {
+                            'dashboard' => route('staff.dashboard'),
+                            'audit' => route('staff.audit'),
+                            default => route('staff.manage', $tab),
+                        };
                     @endphp
-                    <a href="{{ $tab === 'dashboard' ? route('staff.dashboard') : route('staff.manage', $tab) }}" wire:navigate @class(['active' => $active]) @if($active) aria-current="page" @endif>
+                    <a href="{{ $href }}" wire:navigate @class(['active' => $active]) @if($active) aria-current="page" @endif>
                         <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true">{!! $icons[$tab] !!}</svg>
                         <span>{{ $staffLabels[$tab] ?? 'Dashboard & Pesanan' }}</span>
                         @if ($active) <b class="nav-indicator"></b> @endif

@@ -21,7 +21,8 @@
 }
 
 html {
-  scroll-behavior: smooth
+  scroll-behavior: smooth;
+  scrollbar-gutter: stable
 }
 
 body {
@@ -3154,13 +3155,19 @@ textarea:focus {
 .staff-sidebar {
   background: #171b19;
   color: #eef1e7;
-  padding: 30px 17px 20px;
-  min-height: 100vh;
+  padding: 22px 17px 16px;
+  min-height: 100dvh;
+  width: 100%;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   position: sticky;
   top: 0;
-  height: 100vh;
+  height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #384139 transparent;
   z-index: 2
 }
 
@@ -3168,8 +3175,8 @@ textarea:focus {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  padding: 1px 17px 18px;
-  gap: 11px
+  padding: 1px 17px 14px;
+  gap: 9px
 }
 
 .sidebar-logo {
@@ -3190,15 +3197,15 @@ textarea:focus {
 .sidebar-divider {
   height: 1px;
   background: #333a35;
-  margin: 1px 7px 19px
+  margin: 1px 7px 14px
 }
 
 .sidebar-context {
   display: flex;
   align-items: center;
   gap: 11px;
-  padding: 11px 13px;
-  margin: 0 7px 27px;
+  padding: 10px 13px;
+  margin: 0 7px 18px;
   background: #282d29;
   border: 1px solid #364138;
   border-radius: 8px
@@ -3237,7 +3244,7 @@ textarea:focus {
 .staff-navigation {
   display: flex;
   flex-direction: column;
-  gap: 23px;
+  gap: 16px;
   margin: 0;
   padding: 0;
   border: 0
@@ -3246,7 +3253,7 @@ textarea:focus {
 .sidebar-group {
   display: flex;
   flex-direction: column;
-  gap: 4px
+  gap: 3px
 }
 
 .sidebar-caption {
@@ -3254,7 +3261,7 @@ textarea:focus {
   letter-spacing: .2em;
   color: #88948a;
   font-weight: 800;
-  margin: 0 12px 10px
+  margin: 0 12px 6px
 }
 
 .staff-navigation a {
@@ -3264,13 +3271,23 @@ textarea:focus {
   color: #c2c9c1;
   font-size: 12px;
   font-weight: 700;
-  min-height: 43px;
+  min-height: 39px;
+  width: 100%;
+  min-width: 0;
   border: 1px solid transparent;
   border-radius: 7px;
-  padding: 10px 12px;
+  padding: 8px 26px 8px 12px;
   transition: color .15s, background .15s, transform .15s;
   position: relative;
   text-decoration: none
+}
+
+.staff-navigation a span {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis
 }
 
 .staff-navigation a:hover {
@@ -3293,7 +3310,10 @@ textarea:focus {
 }
 
 .nav-indicator {
-  margin-left: auto;
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
   width: 5px;
   height: 5px;
   background: #111;
@@ -3758,6 +3778,70 @@ textarea:focus {
   white-space: nowrap
 }
 
+.audit-filter-panel {
+  background: #fff;
+  border: 1px solid #e1e5de;
+  border-radius: 12px;
+  padding: 16px 18px;
+  margin-bottom: 16px;
+  display: grid;
+  gap: 12px
+}
+
+.audit-filter-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap
+}
+
+.audit-filter-top .filter-bar {
+  margin-bottom: 0
+}
+
+.audit-filter-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  align-items: end
+}
+
+.audit-filter-controls.has-super-filters {
+  grid-template-columns: minmax(220px, 1.4fr) repeat(2, minmax(160px, .8fr))
+}
+
+.audit-filter-field {
+  display: grid;
+  gap: 5px;
+  min-width: 0
+}
+
+.audit-filter-field span {
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: #777e74
+}
+
+.audit-filter-field .field {
+  height: 38px;
+  padding: 0 12px;
+  font-size: 12px;
+  border-radius: 8px;
+  border: 1px solid #dfe3d9;
+  background: #fafbf9;
+  width: 100%;
+  min-width: 0
+}
+
+@media (max-width: 900px) {
+  .audit-filter-controls.has-super-filters {
+    grid-template-columns: 1fr
+  }
+}
+
 .order-list-header {
   margin: 28px 0 16px !important
 }
@@ -4122,10 +4206,22 @@ textarea:focus {
 
   .staff-navigation a {
     flex-shrink: 0;
+    width: auto;
     min-height: 39px;
     padding: 8px 11px;
     white-space: nowrap;
     font-size: 11px
+  }
+
+  .staff-navigation a span {
+    flex: 0 0 auto;
+    overflow: visible
+  }
+
+  .nav-indicator {
+    position: static;
+    transform: none;
+    margin-left: 4px
   }
 
   .sidebar-icon {
@@ -4931,7 +5027,8 @@ textarea:focus {
 }
 
 html {
-  scroll-behavior: smooth
+  scroll-behavior: smooth;
+  scrollbar-gutter: stable
 }
 
 #services,
