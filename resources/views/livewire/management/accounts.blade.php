@@ -1,6 +1,7 @@
 @php
     $root = $u->isRole('superadmin');
     $isAdminList = $root && $roles->firstWhere('id', (int) $accountRole)?->code === 'admin';
+    $editingSuperadmin = $root && $roles->firstWhere('id', (int) ($d['role_id'] ?? 0))?->code === 'superadmin';
 @endphp
 <div class="dashboard-intro">
     <div>
@@ -29,9 +30,16 @@
                     @foreach ($branches as $branch)<option value="{{ $branch->id }}">{{ $branch->name }} · {{ $branch->area }}</option>@endforeach
                 </select></div>
             @endif
-            <div class="field-wrap"><label for="account-role">Peran</label><select class="field" id="account-role" wire:model="d.role_id">
+            <div class="field-wrap"><label for="account-role">Peran</label><select class="field" id="account-role" wire:model.live="d.role_id">
                 @foreach ($roles as $role)<option value="{{ $role->id }}">{{ $role->name }}</option>@endforeach
             </select></div>
+            @if ($editingSuperadmin)
+                <div class="field-wrap">
+                    <label for="account-email">Email pemulihan Super Admin (opsional)</label>
+                    <input class="field" id="account-email" type="email" wire:model="d.email" maxlength="150" autocomplete="email" placeholder="contoh: owner@puroshoescare.com">
+                    <small class="muted">Setiap akun Super Admin dapat memakai email berbeda untuk menerima kode OTP masing-masing.</small>
+                </div>
+            @endif
             <div class="field-wrap"><label for="account-password">{{ $editing ? 'Password baru (opsional)' : 'Password (minimal 10 karakter)' }}</label><input class="field" id="account-password" type="password" wire:model="d.password" autocomplete="new-password" minlength="10" maxlength="100" @required(!$editing)></div>
             <label class="checkbox-line"><input type="checkbox" wire:model="d.active"> Akun aktif</label>
             <div class="admin-inline-actions">

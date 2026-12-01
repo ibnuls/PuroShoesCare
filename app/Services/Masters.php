@@ -11,6 +11,7 @@ use App\Models\Service;
 use App\Models\ServiceCategory;
 use App\Models\ShippingPolicy;
 use App\Models\StaffUser;
+use App\Models\SuperadminPasswordReset;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
@@ -269,7 +270,7 @@ class Masters
     {
         $u = $u->fresh();
         $this->check(($u->isRole('superadmin') || $u->isRole('admin')) && $u->allows('accounts'), 'Akses akun ditolak.');
-        Validator::make($d, ['username' => 'required|regex:/^[a-z0-9._-]{3,40}$/', 'full_name' => 'required|string|max:100', 'role_id' => 'required|exists:roles,id', 'branch_id' => 'nullable|exists:branches,id', 'active' => 'required|boolean', 'password' => ($id ? 'nullable' : 'required').'|string|min:10|max:100'])->validate();
+        Validator::make($d, ['username' => 'required|regex:/^[a-z0-9._-]{3,40}$/', 'email' => 'nullable|email:rfc|max:150', 'full_name' => 'required|string|max:100', 'role_id' => 'required|exists:roles,id', 'branch_id' => 'nullable|exists:branches,id', 'active' => 'required|boolean', 'password' => ($id ? 'nullable' : 'required').'|string|min:10|max:100'])->validate();
         DB::transaction(function () use ($u, $id, $d) {
             DB::select('SELECT pg_advisory_xact_lock(3002)');
             $a = $id ? StaffUser::whereNull('archived_at')->lockForUpdate()->findOrFail($id) : new StaffUser;
@@ -288,11 +289,19 @@ class Masters
                 $this->check(StaffUser::where('active', true)->where('id', '<>', $id)->whereHas('role', fn ($q) => $q->where('code', 'superadmin'))->exists(), 'Minimal satu Super Admin aktif diperlukan.');
             }
             $this->check(! StaffUser::where('username', $d['username'])->when($id, fn ($q) => $q->where('id', '<>', $id))->exists(), 'Username sudah digunakan.');
-            $a->fill(['username' => $d['username'], 'full_name' => $d['full_name'], 'role_id' => $role->id, 'branch_id' => $role->code === 'superadmin' ? null : $branch, 'active' => $d['active']]);
+            $email = ($role->code === 'superadmin' && filled($d['email'] ?? null)) ? mb_strtolower(trim((string) $d['email'])) : null;
+            if ($email !== null) {
+                $this->check(! StaffUser::whereRaw('lower(email) = ?', [$email])->when($id, fn ($q) => $q->where('id', '<>', $id))->exists(), 'Email sudah digunakan oleh akun lain.');
+            }
+            $previousEmail = $a->email;
+            $a->fill(['username' => $d['username'], 'email' => $email, 'full_name' => $d['full_name'], 'role_id' => $role->id, 'branch_id' => $role->code === 'superadmin' ? null : $branch, 'active' => $d['active']]);
             if ($d['password'] ?? '') {
                 $a->password_hash = Hash::make($d['password']);
             }
             $a->save();
+            if ($id && (! $d['active'] || $previousEmail !== $email || ($d['password'] ?? ''))) {
+                SuperadminPasswordReset::where('staff_user_id', $a->id)->whereNull('used_at')->update(['used_at' => now()->utc()->format('Y-m-d H:i:sP')]);
+            }
             $this->flow->audit($u, 'staff', $a->id, 'SAVE', 'Akun staf diperbarui.', $a->branch_id);
         });
     }
@@ -313,6 +322,9 @@ class Masters
                 $this->check(StaffUser::where('active', true)->where('id', '<>', $id)->whereHas('role', fn ($q) => $q->where('code', 'superadmin'))->exists(), 'Minimal satu Super Admin aktif diperlukan.');
             }
             $account->update(['active' => $active, 'archived_at' => $archive ? now() : null]);
+            if (! $active) {
+                SuperadminPasswordReset::where('staff_user_id', $account->id)->whereNull('used_at')->update(['used_at' => now()->utc()->format('Y-m-d H:i:sP')]);
+            }
             $this->flow->audit($user, 'staff', $id, $archive ? 'ARCHIVE' : ($active ? 'ACTIVATE' : 'DEACTIVATE'), 'Akses akun diperbarui.', $account->branch_id);
         });
     }

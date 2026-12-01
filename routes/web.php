@@ -12,6 +12,9 @@ use App\Livewire\Dashboard;
 use App\Livewire\Management;
 use App\Livewire\PublicPage;
 use App\Livewire\StaffLogin;
+use App\Livewire\SuperadminForgotPassword;
+use App\Livewire\SuperadminResetPassword;
+use App\Livewire\SuperadminSecurity;
 use App\Livewire\Tracking;
 use Illuminate\Support\Facades\Route;
 
@@ -30,9 +33,12 @@ Route::get('/track/{code}/delivery-proof', DeliveryProofController::class)
 Route::get('/track/{code?}', Tracking::class)->where('code', '[A-Za-z0-9-]{1,40}')->middleware('throttle:60,1')->name('track');
 Route::get('/poster/{tariff}', PosterController::class)->name('poster');
 Route::get('/staff/login', StaffLogin::class)->middleware('guest')->name('login');
+Route::get('/staff/lupa-password', SuperadminForgotPassword::class)->middleware('throttle:30,1')->name('staff.forgot-password');
+Route::get('/staff/reset-password/{token}', SuperadminResetPassword::class)->where('token', '[A-Za-z0-9]{1,128}')->middleware('throttle:30,1')->name('staff.reset-password');
 Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/staff/logout', LogoutController::class)->name('logout');
     Route::get('/staff', Dashboard::class)->name('staff.dashboard');
+    Route::get('/staff/security', SuperadminSecurity::class)->name('staff.security');
     Route::get('/staff/audit', AuditLogs::class)->name('staff.audit');
     Route::get('/staff/orders/{id}', Dashboard::class)->whereNumber('id')->name('staff.order');
     Route::get('/staff/manage/{tab}', Management::class)->where('tab', 'catalog|branches|qris|accounts|permissions|promos|reports|knowledge')->name('staff.manage');

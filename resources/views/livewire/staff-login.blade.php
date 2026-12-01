@@ -24,6 +24,9 @@
                 </div>
                 <button type="submit" class="btn btn-dark btn-wide" wire:loading.attr="disabled">Masuk ke dashboard ↗</button>
             </form>
+            <div class="inline-actions">
+                <a href="{{ route('staff.forgot-password') }}" wire:navigate class="inline-link">Lupa password Super Admin?</a>
+            </div>
             @if (config('puro.demo') && app()->environment(['local', 'testing']))
                 <div class="note-logins"><strong>Akun uji coba:</strong> <code>superadmin</code>, <code>admin01</code>, <code>admin02</code>, <code>admin03</code>, <code>admin04</code>. Peran lain: <code>teknisi01</code>, <code>qc01</code>, <code>kurir01</code>, dan seterusnya hingga 04. Password demo semuanya <code>Demo123!</code>.
                     <div class="notice warn demo-login-note">Demo lokal memakai akun uji yang tersimpan di database. Gunakan akun staf sendiri untuk operasional.</div>

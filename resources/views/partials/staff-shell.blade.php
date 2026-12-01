@@ -10,9 +10,14 @@
         'promos' => $isSuper ? 'Promo Global' : 'Promo Cabang',
         'reports' => 'Analitik Penjualan',
         'knowledge' => 'Dokumen Chatbot',
+        'security' => 'Keamanan Akun',
         'audit' => 'Audit Log',
     ];
-    $activeTab = request()->routeIs('staff.audit') ? 'audit' : request()->route('tab');
+    $activeTab = match (true) {
+        request()->routeIs('staff.audit') => 'audit',
+        request()->routeIs('staff.security') => 'security',
+        default => request()->route('tab'),
+    };
 @endphp
 <div class="staff-app" x-data="{ staffMenu: false }" :class="{ 'staff-menu-open': staffMenu }" @keydown.escape.window="staffMenu = false">
     <aside class="staff-sidebar">
@@ -35,6 +40,9 @@
             <div class="staff-controls">
                 <span class="staff-role-chip">{{ $actor->role->name }}</span>
                 <span class="staff-account">{{ $actor->username }}</span>
+                @if ($isSuper)
+                    <a href="{{ route('staff.security') }}" wire:navigate class="btn btn-ghost btn-sm">Keamanan Akun</a>
+                @endif
                 <form action="{{ route('logout') }}" method="POST">
                     @csrf
                     <button class="btn btn-ghost btn-sm" type="submit">Keluar ↗</button>

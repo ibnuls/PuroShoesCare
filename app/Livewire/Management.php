@@ -156,7 +156,7 @@ class Management extends Component
         $this->d = match ($this->tab) {
             'catalog' => ['category_id' => ServiceCategory::value('id'), 'code' => '', 'display_name' => '', 'description' => '', 'pricing_mode' => 'FIXED', 'min_price' => '', 'max_price' => '', 'unit' => 'unit', 'duration_text' => '3–4 hari', 'express_available' => false, 'active' => true, 'poster_source' => 'AUTO', 'customer_note' => ''],
             'branches' => ['name' => '', 'area' => '', 'address' => '', 'latitude' => '', 'longitude' => '', 'qris_account_id' => QrisAccount::where('active', true)->orderBy('id')->value('id'), 'active' => true],
-            'accounts' => ['username' => '', 'full_name' => '', 'role_id' => Role::where('code', auth()->user()->isRole('superadmin') ? 'admin' : 'tech')->value('id'), 'branch_id' => auth()->user()->branch_id ?? Branch::orderBy('id')->value('id'), 'password' => '', 'active' => true],
+            'accounts' => ['username' => '', 'email' => '', 'full_name' => '', 'role_id' => Role::where('code', auth()->user()->isRole('superadmin') ? 'admin' : 'tech')->value('id'), 'branch_id' => auth()->user()->branch_id ?? Branch::orderBy('id')->value('id'), 'password' => '', 'active' => true],
             'promos' => ['code' => '', 'branch_id' => auth()->user()->branch_id ?? '', 'percent' => 10, 'cap_amount' => 15000, 'starts_at' => '', 'ends_at' => '', 'active' => true],
             default => [],
         };
@@ -182,6 +182,7 @@ class Management extends Component
             $s = $this->staffAccounts($u)->find($id);
             abort_unless($s && (! $u->isRole('admin') || $s->id !== $u->id), 403);
             $this->d = $s->only(array_keys($this->d));
+            $this->d['email'] = (string) ($s->email ?? '');
             $this->d['password'] = '';
         } elseif ($this->tab === 'promos') {
             $p = Promotion::whereNull('archived_at')->findOrFail($id);

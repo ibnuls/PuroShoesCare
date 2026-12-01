@@ -14,5 +14,5 @@ return Application::configure(basePath: dirname(__DIR__))
         $m->redirectGuestsTo(fn () => route('login'));
     })
     ->withExceptions(function (Exceptions $e) {
-        $e->dontFlash(['password', 'password_confirmation', 'password_hash', 'gemini_key']);
+        $e->dontFlash(['password', 'password_confirmation', 'password_hash', 'current_password', 'new_password', 'new_password_confirmation', 'email_current_password', 'otp', 'gemini_key']);
     })->create();

@@ -18,7 +18,7 @@
 </head>
 <body @class(['puro-home' => request()->routeIs('home')])>
     @php
-        $staffPage = request()->routeIs('staff.dashboard', 'staff.order', 'staff.manage', 'staff.audit');
+        $staffPage = request()->routeIs('staff.dashboard', 'staff.order', 'staff.manage', 'staff.audit', 'staff.security');
     @endphp
     <a href="#{{ $staffPage ? 'main-content' : 'app' }}" class="skip-link">Langsung ke konten</a>
     @if ($staffPage)
@@ -28,7 +28,7 @@
         <main id="app">{{ $slot }}</main>
         @include('partials.public-footer')
         @include('partials.tracking-dialog')
-        @unless(request()->routeIs('login'))
+        @unless(request()->routeIs('login', 'staff.forgot-password', 'staff.reset-password'))
             @persist('puro-assistant')
                 <livewire:chatbot />
             @endpersist

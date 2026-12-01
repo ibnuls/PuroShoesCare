@@ -37,6 +37,11 @@ class StaffUser extends Authenticatable
         return $this->belongsTo(Branch::class);
     }
 
+    public function passwordResets()
+    {
+        return $this->hasMany(SuperadminPasswordReset::class, 'staff_user_id');
+    }
+
     public function getNameAttribute()
     {
         return $this->full_name;

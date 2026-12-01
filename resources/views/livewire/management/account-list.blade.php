@@ -3,7 +3,7 @@
     <div class="team-person account-list-row {{ $editing === $account->id ? 'is-selected' : '' }}" wire:key="account-{{ $account->id }}">
         <div>
             <strong>{{ $account->full_name }}</strong>
-            <small>{{ '@' . $account->username }} · {{ $account->role->name }}{{ $root ? ' · ' . ($account->branch?->name ?? 'Pusat') : '' }}</small>
+            <small>{{ '@' . $account->username }} · {{ $account->role->name }}{{ $root ? ' · ' . ($account->branch?->name ?? 'Pusat') : '' }}{{ $root && $account->role?->code === 'superadmin' && $account->email ? ' · ' . $account->email : '' }}</small>
         </div>
         <div class="admin-inline-actions">
             <span class="pill {{ $account->active ? 'green' : 'neutral' }}">{{ $account->active ? 'Aktif' : 'Nonaktif' }}</span>
