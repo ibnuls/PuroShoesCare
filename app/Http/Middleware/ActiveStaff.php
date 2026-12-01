@@ -10,13 +10,15 @@ class ActiveStaff
 {
     public function handle(Request $request, Closure $next)
     {
-        if (! Auth::user()?->fresh()?->active) {
+        $user = Auth::user();
+        if (! $user?->active) {
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
             return redirect()->route('login');
         }
+        $user->loadMissing('role.permissions', 'branch');
 
         return $next($request);
     }

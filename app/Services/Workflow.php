@@ -10,6 +10,7 @@ use App\Models\OrderReceipt;
 use App\Models\OrderStatusHistory;
 use App\Models\PaymentReference;
 use App\Models\PaymentSubmission;
+use App\Models\PriceQuote;
 use App\Models\QcCheck;
 use App\Models\Service;
 use App\Models\ShippingPolicy;
@@ -81,10 +82,11 @@ class Workflow
 
     public function book(array $data, array $photos, string $sessionId): Order
     {
-        Validator::make($data, ['service' => 'required|integer', 'branch' => 'required|integer', 'name' => 'required|string|min:2|max:100', 'phone' => ['required', 'regex:/^(?:\+?62|0)[0-9]{8,13}$/'], 'address' => 'nullable|string|max:500', 'mode' => 'required|in:BOTH,DELIVERY,DROPOFF', 'distance' => 'nullable|numeric|min:0|max:200', 'express' => 'required|boolean', 'promo' => 'nullable|string|max:32', 'notes' => 'nullable|string|max:1000', 'items' => 'required|array|min:1|max:20', 'items.*.description' => 'required|string|min:2|max:150', 'items.*.condition' => 'nullable|string|max:500', 'request_key' => 'required|uuid'])->validate();
+        Validator::make($data, ['service' => 'required|integer', 'branch' => 'required|integer', 'name' => 'required|string|min:2|max:100', 'phone' => ['required', 'regex:/^(?:\+?62|0)[0-9]{8,13}$/'], 'address' => 'nullable|string|max:500', 'mode' => 'required|in:BOTH,DELIVERY,DROPOFF', 'payment_method' => 'nullable|in:QRIS,CASH', 'distance' => 'nullable|numeric|min:0|max:200', 'express' => 'required|boolean', 'promo' => 'nullable|string|max:32', 'notes' => 'nullable|string|max:1000', 'items' => 'required|array|min:1|max:20', 'items.*.description' => 'required|string|min:2|max:150', 'items.*.condition' => 'nullable|string|max:500', 'request_key' => 'required|uuid'])->validate();
         $key = hash('sha256', $sessionId.':'.$data['request_key']);
+        $paymentMethod = $data['payment_method'] ?? 'QRIS';
 
-        return $this->media->atomic(function () use ($data, $photos, $key) {
+        return $this->media->atomic(function () use ($data, $photos, $key, $paymentMethod) {
             // PostgreSQL transaction advisory lock makes double-click retries idempotent.
             DB::select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', [$key]);
             if ($existing = Order::where('request_key', $key)->first()) {
@@ -104,7 +106,26 @@ class Workflow
             $this->pricing->estimate($t, count($data['items']), (bool) $data['express'], $data['mode'], $distance, $policy, $promo);
             $assessment = $t->needsAssessment((bool) $data['express']);
             $code = 'PURO-'.strtoupper(bin2hex(random_bytes(8)));
-            $o = Order::create(['access_code_hash' => hash('sha256', $code), 'access_code_ciphertext' => Crypt::encryptString($code), 'branch_id' => $b->id, 'tariff_version_id' => $t->id, 'shipping_policy_version_id' => $policy->id, 'promotion_version_id' => $promo?->id, 'qris_version_id' => $b->qrisAccount->latestVersion?->id, 'customer_name' => trim($data['name']), 'customer_phone' => $data['phone'], 'customer_address' => $data['address'] ?? null, 'fulfilment_mode' => $data['mode'], 'distance_km' => $distance, 'express_requested' => $data['express'], 'notes' => $data['notes'] ?? null, 'status' => $assessment ? 'WAITING_ASSESSMENT' : 'WAITING_PAYMENT', 'request_key' => $key]);
+            $o = Order::create([
+                'access_code_hash' => hash('sha256', $code),
+                'access_code_ciphertext' => Crypt::encryptString($code),
+                'branch_id' => $b->id,
+                'tariff_version_id' => $t->id,
+                'shipping_policy_version_id' => $policy->id,
+                'promotion_version_id' => $promo?->id,
+                'qris_version_id' => $paymentMethod === 'QRIS' ? $b->qrisAccount->latestVersion?->id : null,
+                'payment_method' => $paymentMethod,
+                'booking_channel' => 'ONLINE',
+                'customer_name' => trim($data['name']),
+                'customer_phone' => $data['phone'],
+                'customer_address' => $data['address'] ?? null,
+                'fulfilment_mode' => $data['mode'],
+                'distance_km' => $distance,
+                'express_requested' => $data['express'],
+                'notes' => $data['notes'] ?? null,
+                'status' => $assessment ? 'WAITING_ASSESSMENT' : 'WAITING_PAYMENT',
+                'request_key' => $key,
+            ]);
             foreach ($data['items'] as $i => $item) {
                 $files = $photos[$i] ?? [];
                 Validator::make(['photos' => $files], ['photos' => 'array|max:3', 'photos.*' => 'image|mimes:jpg,jpeg,png,webp|max:5120'])->validate();
@@ -121,6 +142,134 @@ class Workflow
                 }
             }
             $this->state($o, $o->status, null, 'Booking diterima. Simpan kode pesanan untuk membuka kembali status.', 'SYSTEM');
+
+            return $o;
+        });
+    }
+
+    public function bookOffline(StaffUser $u, array $data, $receiptPhoto = null): Order
+    {
+        $u = $u->fresh();
+        $this->check($u && ($u->isRole('admin') || $u->isRole('superadmin')) && ($u->isRole('superadmin') || $u->allows('orders.manage')), 'Akses pembuatan pesanan offline ditolak.');
+
+        Validator::make($data, [
+            'branch' => 'nullable|integer',
+            'service' => 'required|integer',
+            'name' => 'required|string|min:2|max:100',
+            'phone' => ['required', 'regex:/^(?:\+?62|0)[0-9]{8,13}$/'],
+            'mode' => 'required|in:DROPOFF,DELIVERY',
+            'address' => 'nullable|string|max:500',
+            'express' => 'required|boolean',
+            'promo' => 'nullable|string|max:32',
+            'payment_method' => 'required|in:QRIS,CASH',
+            'paid_now' => 'nullable|boolean',
+            'notes' => 'nullable|string|max:1000',
+            'items' => 'required|array|min:1|max:20',
+            'items.*.description' => 'required|string|min:2|max:150',
+            'items.*.condition' => 'nullable|string|max:500',
+            'items.*.price' => 'nullable|integer|min:1|max:100000000',
+            'request_key' => 'required|uuid',
+        ])->validate();
+
+        $branchId = $u->isRole('admin') ? (int) $u->branch_id : (int) ($data['branch'] ?? 0);
+        $this->check($branchId > 0, 'Pilih cabang operasional.');
+        $key = hash('sha256', 'offline:'.$u->id.':'.$data['request_key']);
+
+        return $this->media->atomic(function () use ($u, $data, $receiptPhoto, $branchId, $key) {
+            DB::select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', [$key]);
+            if ($existing = Order::where('request_key', $key)->first()) {
+                return $existing;
+            }
+            $b = Branch::where('active', true)->lockForUpdate()->findOrFail($branchId);
+            $s = Service::where('active', true)->whereNull('archived_at')->lockForUpdate()->find($data['service']);
+            $this->check($s !== null, 'Layanan ini sudah tidak tersedia. Pilih layanan lain.');
+            $t = $s->latestTariff;
+            $this->check((bool) $t, 'Layanan belum memiliki tarif.');
+            $this->check(! $data['express'] || $t->express_available, 'Layanan ini tidak menyediakan opsi One Day.');
+            $this->check($data['mode'] === 'DROPOFF' || mb_strlen(trim($data['address'] ?? '')) >= 10, 'Alamat lengkap dibutuhkan untuk pengantaran kembali.');
+
+            $policy = ShippingPolicy::where('code', 'PICKUP')->orderByDesc('version')->firstOrFail();
+            $promo = $this->pricing->promotion($data['promo'] ?? '', $b->id);
+            $this->check(trim($data['promo'] ?? '') === '' || $promo !== null, 'Kode promo tidak aktif untuk cabang ini.');
+
+            $unitPrices = [];
+            foreach ($data['items'] as $i => $item) {
+                if ($t->pricing_mode === 'FIXED') {
+                    $unitPrices[$i] = (int) $t->min_price;
+                } else {
+                    $p = $item['price'] ?? null;
+                    $this->check(filter_var($p, FILTER_VALIDATE_INT) !== false && (int) $p > 0 && (int) $p <= 100000000, 'Isi harga kesepakatan setiap barang.');
+                    $p = (int) $p;
+                    $this->check(($t->min_price === null || $p >= $t->min_price) && ($t->max_price === null || $p <= $t->max_price), 'Harga barang di luar rentang tarif layanan.');
+                    $unitPrices[$i] = $p;
+                }
+            }
+
+            $code = 'PURO-'.strtoupper(bin2hex(random_bytes(8)));
+            $o = Order::create([
+                'access_code_hash' => hash('sha256', $code),
+                'access_code_ciphertext' => Crypt::encryptString($code),
+                'branch_id' => $b->id,
+                'tariff_version_id' => $t->id,
+                'shipping_policy_version_id' => $policy->id,
+                'promotion_version_id' => $promo?->id,
+                'qris_version_id' => $data['payment_method'] === 'QRIS' ? $b->qrisAccount->latestVersion?->id : null,
+                'payment_method' => $data['payment_method'],
+                'booking_channel' => 'OFFLINE',
+                'created_by' => $u->id,
+                'customer_name' => trim($data['name']),
+                'customer_phone' => $data['phone'],
+                'customer_address' => $data['mode'] === 'DELIVERY' ? trim($data['address'] ?? '') : ($data['address'] ?: null),
+                'fulfilment_mode' => $data['mode'],
+                'distance_km' => null,
+                'express_requested' => (bool) $data['express'],
+                'notes' => $data['notes'] ?: null,
+                'status' => 'WAITING_PAYMENT',
+                'request_key' => $key,
+            ]);
+
+            foreach ($data['items'] as $i => $item) {
+                $o->items()->create([
+                    'item_no' => $i + 1,
+                    'item_description' => trim($item['description']),
+                    'condition_notes' => $item['condition'] ?: null,
+                ]);
+            }
+
+            $proofId = $receiptPhoto ? $this->media->store($receiptPhoto, $u)->id : null;
+            OrderReceipt::create([
+                'order_id' => $o->id,
+                'received_by' => $u->id,
+                'received_at' => now(),
+                'proof_media_id' => $proofId,
+            ]);
+
+            $q = $o->quotes()->create([
+                'version' => 1,
+                'kind' => $t->pricing_mode === 'FIXED' ? 'FIXED' : 'ASSESSMENT',
+                'decision' => 'ACCEPTED',
+                'decided_at' => now(),
+                'acceptance_basis' => 'CHECKOUT',
+                'issued_by' => $u->id,
+                'assessment_note' => 'Input pesanan langsung di cabang (offline).',
+            ]);
+
+            $expressFee = $data['express'] ? (int) $t->express_price : 0;
+            foreach ($o->items as $idx => $it) {
+                DB::table('quote_items')->insert([
+                    'quote_id' => $q->id,
+                    'order_item_id' => $it->id,
+                    'unit_price' => $unitPrices[$idx],
+                    'express_fee' => $expressFee,
+                ]);
+            }
+
+            $this->state($o, 'WAITING_PAYMENT', $u, 'Pesanan offline dibuat dan barang diterima di cabang.');
+
+            if ($data['payment_method'] === 'CASH' && ! empty($data['paid_now'])) {
+                $this->recordCashPayment($o, $q, $u);
+                $this->state($o, 'WAITING_TECH', $u, 'Pembayaran tunai diterima langsung di cabang.');
+            }
 
             return $o;
         });
@@ -217,10 +366,10 @@ class Workflow
         });
     }
 
-    public function submitPayment(string $code, int $quoteId, string $reference, int $amount, $file, string $requestKey, ?int $expectedQrisVersion = null): void
+    public function submitPayment(string $code, int $quoteId, string $reference = '', int $amount = 0, $file = null, string $requestKey = '', ?int $expectedQrisVersion = null): void
     {
         $reference = Puro::reference($reference);
-        Validator::make(['reference' => $reference, 'request_key' => $requestKey], ['reference' => ['required', 'regex:/^[A-Z0-9\-_.\/]{5,80}$/'], 'request_key' => 'required|uuid'])->validate();
+        Validator::make(['reference' => $reference ?: null, 'request_key' => $requestKey], ['reference' => ['nullable', 'regex:/^[A-Z0-9\-_.\/]{5,80}$/'], 'request_key' => 'required|uuid'])->validate();
         $this->media->atomic(function () use ($code, $quoteId, $reference, $amount, $file, $requestKey, $expectedQrisVersion) {
             $o = $this->access->guest($code, true);
             $this->open($o);
@@ -229,6 +378,7 @@ class Workflow
             if (PaymentSubmission::where('request_key', $key)->where('quote_id', $quoteId)->exists()) {
                 return;
             }
+            $this->check($o->payment_method !== 'CASH', 'Pesanan ini menggunakan pembayaran tunai. Konfirmasi dilakukan langsung oleh Admin Cabang.');
             $this->check(in_array($o->status, ['WAITING_PAYMENT', 'PAYMENT_REJECTED']) && ! $o->verifiedPayment()->exists() && $q?->id === $quoteId && $q->decision === 'ACCEPTED', 'Tagihan berubah atau sedang diperiksa.');
             $this->check($q->totals()['total'] === $amount, 'Nominal harus sama dengan total tagihan.');
             if (! $o->qris_version_id) {
@@ -239,18 +389,61 @@ class Workflow
             } elseif ($expectedQrisVersion !== null) {
                 $this->check($o->qris_version_id === $expectedQrisVersion, 'QRIS tidak sesuai dengan pesanan.');
             }
-            DB::select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', ['payment-reference:'.$reference]);
-            $r = PaymentReference::firstOrCreate(['canonical_reference' => $reference], ['order_id' => $o->id]);
+            $refCode = $reference !== '' ? $reference : ('QRIS-'.$o->id.'-'.strtoupper(bin2hex(random_bytes(4))));
+            DB::select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', ['payment-reference:'.$refCode]);
+            $r = PaymentReference::firstOrCreate(['canonical_reference' => $refCode], ['order_id' => $o->id]);
             $this->check($r->order_id === $o->id, 'Referensi sudah digunakan pesanan lain.');
             $proof = $this->media->store($file);
-            $q->submissions()->create(['reference_id' => $r->id, 'attempt_no' => ($q->submissions()->max('attempt_no') ?? 0) + 1, 'proof_media_id' => $proof->id, 'claimed_amount' => $amount, 'request_key' => $key]);
+            $q->submissions()->create(['reference_id' => $r->id, 'attempt_no' => ($q->submissions()->max('attempt_no') ?? 0) + 1, 'payment_method' => 'QRIS', 'proof_media_id' => $proof->id, 'claimed_amount' => $amount, 'request_key' => $key]);
             $this->state($o, 'PENDING_PAYMENT', null, 'Bukti pembayaran dikirim. Menunggu pemeriksaan admin.', 'CUSTOMER');
         });
     }
 
-    public function reviewPayment(StaffUser $u, int $id, int $submissionId, bool $accept, string $typedReference, string $reason, bool $bankChecked): void
+    private function recordCashPayment(Order $o, PriceQuote $q, StaffUser $u): void
     {
-        DB::transaction(function () use ($u, $id, $submissionId, $accept, $typedReference, $reason, $bankChecked) {
+        $due = $q->totals()['total'];
+        $refCode = 'CASH-'.$o->id.'-'.strtoupper(bin2hex(random_bytes(4)));
+        $r = PaymentReference::create([
+            'order_id' => $o->id,
+            'canonical_reference' => $refCode,
+        ]);
+        $s = $q->submissions()->create([
+            'reference_id' => $r->id,
+            'attempt_no' => ($q->submissions()->max('attempt_no') ?? 0) + 1,
+            'payment_method' => 'CASH',
+            'proof_media_id' => null,
+            'claimed_amount' => $due,
+            'decision' => 'VERIFIED',
+            'reviewed_by' => $u->id,
+            'reviewed_at' => now(),
+            'review_reason' => 'Pembayaran tunai diterima langsung di cabang.',
+            'request_key' => hash('sha256', 'cash:'.$o->id.':'.$q->id.':'.bin2hex(random_bytes(8))),
+        ]);
+        VerifiedPayment::create(['order_id' => $o->id, 'submission_id' => $s->id]);
+        $this->audit($u, 'order', $o->id, 'PAYMENT_VERIFIED', "Pembayaran tunai pesanan #{$o->id} diterima di cabang.", $o->branch_id);
+    }
+
+    public function confirmCashPayment(StaffUser $u, int $id): void
+    {
+        DB::transaction(function () use ($u, $id) {
+            $o = $this->locked($id);
+            $this->access->operational($u, $o, 'admin', 'payments.review');
+            $this->open($o);
+            $this->check($o->payment_method === 'CASH', 'Pesanan ini menggunakan metode QRIS.');
+            $this->check($o->status === 'WAITING_PAYMENT' && ! $o->verifiedPayment()->exists(), 'Pesanan tidak sedang menunggu pembayaran tunai.');
+            $q = $o->currentQuote;
+            $this->check($q && $q->decision === 'ACCEPTED', 'Penawaran harga belum disetujui.');
+            $this->recordCashPayment($o, $q, $u);
+            $next = $q->kind === 'LOGISTICS'
+                ? 'READY_DELIVERY'
+                : ($o->receipt()->exists() ? 'WAITING_TECH' : ($o->fulfilment_mode === 'BOTH' ? 'WAITING_PICKUP' : 'WAITING_HANDOVER'));
+            $this->state($o, $next, $u, 'Pembayaran tunai diterima dan diverifikasi admin.');
+        });
+    }
+
+    public function reviewPayment(StaffUser $u, int $id, int $submissionId, bool $accept, string $typedReference = '', string $reason = '', bool $bankChecked = false): void
+    {
+        DB::transaction(function () use ($u, $id, $submissionId, $accept, $reason, $bankChecked) {
             $o = $this->locked($id);
             $this->access->operational($u, $o, 'admin', 'payments.review');
             $this->check($o->status === 'PENDING_PAYMENT' && ! $o->verifiedPayment()->exists(), 'Pesanan tidak menunggu verifikasi.');
@@ -259,10 +452,9 @@ class Workflow
             $this->check($s?->id === $submissionId && $s->decision === 'PENDING' && $q->decision === 'ACCEPTED', 'Bukti telah berubah. Tinjau bukti terbaru.');
             if ($accept) {
                 $this->check($bankChecked, 'Cocokkan pembayaran pada mutasi rekening/merchant terlebih dahulu.');
-                $this->check(Puro::reference($typedReference) === $s->reference->canonical_reference, 'Ketik ulang referensi pembayaran dengan benar.');
                 $this->check($s->claimed_amount === $q->totals()['total'], 'Nominal tagihan tidak sesuai.');
             }
-            $s->update(['decision' => $accept ? 'VERIFIED' : 'REJECTED', 'reviewed_by' => $u->id, 'reviewed_at' => now(), 'review_reason' => $accept ? 'Referensi dan mutasi dikonfirmasi admin.' : $this->text($reason)]);
+            $s->update(['decision' => $accept ? 'VERIFIED' : 'REJECTED', 'reviewed_by' => $u->id, 'reviewed_at' => now(), 'review_reason' => $accept ? 'Bukti pembayaran dan mutasi dikonfirmasi admin.' : $this->text($reason)]);
             if (! $accept) {
                 $this->state($o, 'PAYMENT_REJECTED', $u, 'Bukti pembayaran ditolak. Customer dapat mengirim bukti ulang.');
                 $this->audit($u, 'order', $o->id, 'PAYMENT_REJECTED', "Bukti pembayaran pesanan #{$o->id} ditolak admin.", $o->branch_id);

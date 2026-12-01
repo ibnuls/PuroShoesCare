@@ -12,10 +12,12 @@
         'knowledge' => 'Dokumen Chatbot',
         'security' => 'Keamanan Akun',
         'audit' => 'Audit Log',
+        'booking' => 'Input Pesanan Offline',
     ];
     $activeTab = match (true) {
         request()->routeIs('staff.audit') => 'audit',
         request()->routeIs('staff.security') => 'security',
+        request()->routeIs('staff.booking') => 'booking',
         default => request()->route('tab'),
     };
 @endphp

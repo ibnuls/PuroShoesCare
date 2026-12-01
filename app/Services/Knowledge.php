@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\KnowledgeChunk;
 use App\Models\KnowledgeDocument;
+use App\Support\Puro;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
@@ -113,6 +114,7 @@ class Knowledge
         }
         // A removed file must stop being retrieved. Explicitly disabled docs stay disabled on re-sync.
         KnowledgeDocument::whereNotIn('source_path', $seen)->update(['active' => false]);
+        Puro::clearPublicCache();
 
         return ['documents' => $count, 'embedded' => $indexed];
     }

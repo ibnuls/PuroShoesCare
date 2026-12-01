@@ -55,7 +55,16 @@
                         <label class="choice-card"><input type="radio" name="mode" value="{{ $value }}" wire:model.live="d.mode"><strong>{{ $label }}</strong><span>{{ $detail }}</span></label>
                     @endforeach
                 </div>
-                <div class="form-section-title">03 — ALAMAT & JARAK</div>
+                <div class="form-section-title">03 — METODE PEMBAYARAN</div>
+                <div class="choice-row" style="grid-template-columns: repeat(2, minmax(0, 1fr))">
+                    @foreach ([
+                        'QRIS' => ['QRIS', 'Scan kode QRIS cabang & unggah bukti pembayaran'],
+                        'CASH' => ['Tunai / Cash', 'Bayar tunai langsung di cabang tanpa QRIS'],
+                    ] as $value => [$label, $detail])
+                        <label class="choice-card"><input type="radio" name="payment_method" value="{{ $value }}" wire:model.live="d.payment_method"><strong>{{ $label }}</strong><span>{{ $detail }}</span></label>
+                    @endforeach
+                </div>
+                <div class="form-section-title">04 — ALAMAT & JARAK</div>
                 <div class="form-grid">
                     <div class="field-wrap full"><label for="f-address">{{ $d['mode'] === 'DROPOFF' ? 'Alamat (opsional)' : 'Alamat antar / jemput *' }}</label>
                         <input class="field" id="f-address" wire:model="d.address" maxlength="500" @required($d['mode'] !== 'DROPOFF') placeholder="Alamat lengkap, patokan / detail gedung" autocomplete="street-address">

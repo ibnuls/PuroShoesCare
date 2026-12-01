@@ -19,7 +19,7 @@ class Booking extends Component
 {
     use WithFileUploads;
 
-    public array $d = ['service' => '', 'branch' => '', 'name' => '', 'phone' => '', 'address' => '', 'mode' => 'BOTH', 'distance' => '', 'express' => false, 'promo' => '', 'notes' => '', 'items' => [['description' => '', 'condition' => '']], 'request_key' => ''];
+    public array $d = ['service' => '', 'branch' => '', 'name' => '', 'phone' => '', 'address' => '', 'mode' => 'BOTH', 'payment_method' => 'QRIS', 'distance' => '', 'express' => false, 'promo' => '', 'notes' => '', 'items' => [['description' => '', 'condition' => '']], 'request_key' => ''];
 
     public string $quantity = '1';
 

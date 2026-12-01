@@ -32,6 +32,8 @@ class StaffOrder extends Component
 
     public bool $bankChecked = false;
 
+    public bool $cashConfirmed = false;
+
     public bool $expressAccepted = false;
 
     public string $assignee = '';
@@ -52,7 +54,8 @@ class StaffOrder extends Component
     private function done(string $message = 'Perubahan tersimpan.')
     {
         session()->flash('success', $message);
-        $this->reset('note', 'deliveryNote', 'typedReference', 'bankChecked', 'photo', 'assignee');
+        $this->reset('note', 'deliveryNote', 'typedReference', 'bankChecked', 'cashConfirmed', 'photo', 'assignee');
+        $this->dispatch('order-updated');
     }
 
     public function quote(int $version, Workflow $w)
@@ -71,6 +74,13 @@ class StaffOrder extends Component
     {
         $w->reviewPayment(auth()->user(), $this->id, $submissionId, $accept, $this->typedReference, $this->note, $this->bankChecked);
         $this->done($accept ? 'Pembayaran diverifikasi.' : 'Bukti ditolak. Pesanan masih aktif.');
+    }
+
+    public function confirmCash(Workflow $w)
+    {
+        $this->validate(['cashConfirmed' => 'accepted'], ['cashConfirmed.accepted' => 'Centang konfirmasi penerimaan uang tunai terlebih dahulu.']);
+        $w->confirmCashPayment(auth()->user(), $this->id);
+        $this->done('Pembayaran tunai berhasil dikonfirmasi.');
     }
 
     public function cancel(Workflow $w)
@@ -133,8 +143,8 @@ class StaffOrder extends Component
 
     public function render(OrderAccess $a)
     {
-        $u = auth()->user()->fresh();
-        $o = Order::with(['tariff', 'branch', 'items.photos.media', 'currentQuote.latestSubmission.reference', 'currentQuote.latestSubmission.proof', 'currentQuote.lines', 'verifiedPayment', 'tasks.courier', 'latestTreatment.technician', 'treatments.photos.media', 'treatments.qc', 'history', 'cancellation', 'latestInspection'])->findOrFail($this->id);
+        $u = auth()->user()->loadMissing('role.permissions', 'branch');
+        $o = Order::with(['tariff', 'branch', 'items.photos.media', 'currentQuote.latestSubmission.proof', 'currentQuote.lines', 'quotes.submissions.proof', 'verifiedPayment', 'receipt', 'tasks.courier', 'latestTreatment.technician', 'treatments.photos.media', 'treatments.qc', 'history', 'cancellation', 'latestInspection'])->findOrFail($this->id);
         $a->view($u, $o);
 
         return view('livewire.staff-order', ['order' => $o, 'user' => $u, 'staff' => StaffUser::where('branch_id', $o->branch_id)->where('active', true)->with('role')->get()])->title('Rincian Pesanan · PURO');

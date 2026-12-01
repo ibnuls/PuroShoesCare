@@ -101,7 +101,7 @@ class Tracking extends Component
 
     public function pay(int $quoteId, int $qrisVersion, Workflow $w)
     {
-        $this->validate(['confirmed' => 'accepted', 'amount' => 'required|integer|min:1', 'proof' => 'required|image|mimes:jpg,jpeg,png,webp|max:5120', 'reference' => 'required|string|max:80']);
+        $this->validate(['confirmed' => 'accepted', 'amount' => 'required|integer|min:1', 'proof' => 'required|image|mimes:jpg,jpeg,png,webp|max:5120']);
         $key = 'proof:'.hash('sha256', request()->ip().$this->code);
         if (RateLimiter::tooManyAttempts($key, 10)) {
             $this->addError('workflow', 'Tunggu sebentar sebelum mengirim lagi.');
@@ -109,7 +109,7 @@ class Tracking extends Component
             return;
         }
         RateLimiter::hit($key, 300);
-        $w->submitPayment($this->code, $quoteId, $this->reference, (int) $this->amount, $this->proof, $this->requestKey, $qrisVersion);
+        $w->submitPayment($this->code, $quoteId, '', (int) $this->amount, $this->proof, $this->requestKey, $qrisVersion);
         $this->reset('proof', 'confirmed', 'reference');
         $this->requestKey = (string) Str::uuid();
         session()->flash('success', 'Bukti berhasil dikirim. Menunggu verifikasi admin.');

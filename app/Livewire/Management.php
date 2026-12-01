@@ -437,6 +437,7 @@ class Management extends Component
         abort_unless($this->tab === 'knowledge', 403);
         $d = KnowledgeDocument::findOrFail($id);
         $d->update(['active' => ! $d->active]);
+        \App\Support\Puro::clearPublicCache();
     }
 
     private function staffAccounts(StaffUser $u): Builder

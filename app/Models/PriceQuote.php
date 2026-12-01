@@ -6,6 +6,8 @@ use Illuminate\Support\Facades\DB;
 
 class PriceQuote extends Record
 {
+    private ?array $cachedTotals = null;
+
     protected function casts(): array
     {
         return ['created_at' => 'datetime', 'decided_at' => 'datetime'];
@@ -31,10 +33,38 @@ class PriceQuote extends Record
         return $this->hasOne(PaymentSubmission::class, 'quote_id')->ofMany('attempt_no', 'max');
     }
 
+    public function setPreloadedTotals(array $totals): void
+    {
+        $this->cachedTotals = $totals;
+    }
+
+    public static function preloadTotals(iterable $quotes): void
+    {
+        $pending = [];
+        foreach ($quotes as $quote) {
+            if ($quote instanceof self && $quote->cachedTotals === null && $quote->id) {
+                $pending[$quote->id] = $quote;
+            }
+        }
+        if ($pending === []) {
+            return;
+        }
+        $rows = DB::table('quote_totals')->whereIn('quote_id', array_keys($pending))->get()->keyBy('quote_id');
+        foreach ($pending as $id => $quote) {
+            $row = $rows->get($id);
+            $quote->setPreloadedTotals($row
+                ? collect((array) $row)->only(['subtotal', 'discount', 'pickup_fee', 'total'])->map(fn ($v) => (int) $v)->all()
+                : ['subtotal' => 0, 'discount' => 0, 'pickup_fee' => 0, 'total' => 0]);
+        }
+    }
+
     public function totals(): array
     {
+        if ($this->cachedTotals !== null) {
+            return $this->cachedTotals;
+        }
         $t = DB::table('quote_totals')->where('quote_id', $this->id)->first();
 
-        return collect((array) $t)->only(['subtotal', 'discount', 'pickup_fee', 'total'])->map(fn ($v) => (int) $v)->all();
+        return $this->cachedTotals = collect((array) $t)->only(['subtotal', 'discount', 'pickup_fee', 'total'])->map(fn ($v) => (int) $v)->all();
     }
 }

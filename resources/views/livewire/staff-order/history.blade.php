@@ -30,11 +30,14 @@
                 @foreach ($quote->submissions as $s)
                     <article class="submission-row"><strong>Tagihan v{{ $quote->version }} / Upaya
                             #{{ $s->attempt_no }}</strong><span class="pill neutral">{{ $s->decision }}</span>
-                        <p>{{ $s->reference->canonical_reference }} ·
-                            {{ \App\Support\Puro::money($s->claimed_amount) }} ·
+                        <p>{{ \App\Support\Puro::money($s->claimed_amount) }} ·
                             {{ \App\Support\Puro::date($s->submitted_at) }}</p>
-                        <p>{{ $s->review_reason }}</p><a href="{{ $s->proof->url }}" target="_blank" rel="noopener"
-                            class="inline-link">Buka bukti tersimpan ↗</a>
+                        <p>{{ $s->review_reason }}</p>
+                        @if ($s->proof)
+                            <a href="{{ $s->proof->url }}" target="_blank" rel="noopener" class="inline-link">Buka bukti tersimpan ↗</a>
+                        @else
+                            <span class="pill green">Pembayaran Tunai</span>
+                        @endif
                     </article>
                 @endforeach
             @endforeach

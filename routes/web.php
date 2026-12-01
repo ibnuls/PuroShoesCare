@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\DeliveryProofController;
 use App\Http\Controllers\GuideController;
+use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\LogoutController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\PosterController;
@@ -10,6 +11,7 @@ use App\Livewire\AuditLogs;
 use App\Livewire\Booking;
 use App\Livewire\Dashboard;
 use App\Livewire\Management;
+use App\Livewire\OfflineBooking;
 use App\Livewire\PublicPage;
 use App\Livewire\StaffLogin;
 use App\Livewire\SuperadminForgotPassword;
@@ -40,7 +42,9 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/staff', Dashboard::class)->name('staff.dashboard');
     Route::get('/staff/security', SuperadminSecurity::class)->name('staff.security');
     Route::get('/staff/audit', AuditLogs::class)->name('staff.audit');
+    Route::get('/staff/orders/create', OfflineBooking::class)->name('staff.booking');
     Route::get('/staff/orders/{id}', Dashboard::class)->whereNumber('id')->name('staff.order');
+    Route::get('/staff/orders/{id}/invoice', InvoiceController::class)->whereNumber('id')->name('staff.order.invoice');
     Route::get('/staff/manage/{tab}', Management::class)->where('tab', 'catalog|branches|qris|accounts|permissions|promos|reports|knowledge')->name('staff.manage');
     Route::get('/media/{media}', [MediaController::class, 'show'])->name('media.private');
     Route::get('/staff/export/orders', ReportController::class)->name('staff.export');

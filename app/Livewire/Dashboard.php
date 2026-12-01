@@ -4,11 +4,13 @@ namespace App\Livewire;
 
 use App\Models\Branch;
 use App\Models\Order;
+use App\Models\PriceQuote;
 use App\Services\OrderAccess;
 use App\Services\Reports;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -53,9 +55,12 @@ class Dashboard extends Component
         $this->resetPage();
     }
 
+    #[On('order-updated')]
+    public function refreshDashboard(): void {}
+
     public function render(OrderAccess $access, Reports $reports)
     {
-        $actor = auth()->user()->fresh();
+        $actor = auth()->user()->loadMissing('role.permissions', 'branch');
         $branches = $actor->isRole('superadmin') ? Branch::orderBy('id')->get() : collect();
         $selectedBranch = $branches->firstWhere('id', (int) $this->branch);
         $q = $access->scope(Order::query(), $actor)
@@ -85,12 +90,13 @@ class Dashboard extends Component
             'assessment' => ['WAITING_ASSESSMENT', 'NEEDS_INSPECTION', 'WAITING_APPROVAL', 'WAITING_PAYMENT', 'QUOTE_REJECTED'],
             'active' => ['WAITING_PICKUP', 'PICKING_UP', 'WAITING_HANDOVER', 'WAITING_TECH', 'CLEANING', 'WAITING_QC', 'REWORK', 'READY_DELIVERY', 'OUT_FOR_DELIVERY', 'READY_COLLECTION'],
         ];
-        $rows = $q->with(['tariff', 'branch', 'currentQuote.lines', 'items' => fn ($query) => $query->limit(1)])->withCount('items')
+        $rows = $q->with(['tariff', 'branch', 'currentQuote', 'items' => fn ($query) => $query->limit(1)])->withCount('items')
             ->when($this->status, fn ($q) => $q->whereIn('status', $statusFilters[$this->status] ?? [$this->status]))->when($this->search, function ($q) {
                 $hash = hash('sha256', strtoupper(trim($this->search)));
                 $s = '%'.str_replace(['%', '_'], ['\\%', '\\_'], mb_substr($this->search, 0, 100)).'%';
                 $q->where(fn ($r) => $r->where('customer_name', 'ilike', $s)->orWhere('access_code_hash', $hash));
             })->orderByDesc('created_at')->orderByDesc('id')->paginate(15);
+        PriceQuote::preloadTotals($rows->getCollection()->pluck('currentQuote')->filter());
 
         return view('livewire.dashboard', [
             'orders' => $rows, 'counts' => $counts, 'actor' => $actor, 'branches' => $branches, 'selectedBranch' => $selectedBranch,

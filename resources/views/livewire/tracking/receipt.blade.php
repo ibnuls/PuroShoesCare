@@ -3,7 +3,8 @@
         $order->status === 'PENDING_PAYMENT' => ['pending', 'MENUNGGU VERIFIKASI ADMIN', 'Bukti pembayaran sedang diperiksa', 'Bukti sudah dikirim. Buka halaman ini atau Pesanan terakhir untuk cek pembaruan.'],
         $order->status === 'PAYMENT_REJECTED' => ['rejected', 'BUKTI DITOLAK · KIRIM ULANG', 'Perbaiki bukti pembayaran', 'Lengkapi bukti dan kirim ulang. Konfirmasi transaksi sebelumnya ke admin sebelum transfer lagi.'],
         $order->status === 'CANCELLED' => ['cancelled', 'PESANAN DIBATALKAN', 'Pesanan dihentikan', 'Simpan kode pesanan untuk menghubungi admin. Pembatalan tidak otomatis mengembalikan dana.'],
-        $order->verifiedPayment !== null => ['approved', 'PEMBAYARAN DISETUJUI', 'Pembayaran terverifikasi', 'Admin telah menyetujui pembayaran. Gunakan kode pesanan yang sama untuk memantau proses perawatan barang.'],
+        $order->verifiedPayment !== null => ['approved', 'PEMBAYARAN DISETUJUI · ' . ($order->payment_method === 'CASH' ? 'TUNAI' : 'QRIS'), 'Pembayaran terverifikasi', 'Admin telah menyetujui pembayaran. Gunakan kode pesanan yang sama untuk memantau proses perawatan barang.'],
+        $order->status === 'WAITING_PAYMENT' && $order->payment_method === 'CASH' => ['awaiting', 'PEMBAYARAN TUNAI · BELUM LUNAS', 'Menunggu pembayaran tunai di cabang', 'Tunjukkan kode pesanan ini dan bayar tunai sesuai tagihan kepada Admin Cabang tanpa scan QRIS.'],
         default => ['awaiting', 'BOOKING DITERIMA', 'Kode pesanan sudah tersedia', 'Simpan kode pesanan ini sejak awal. Pantau penawaran harga dan lanjutkan pembayaran dari halaman yang sama.'],
     };
 @endphp

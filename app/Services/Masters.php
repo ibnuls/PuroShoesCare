@@ -11,6 +11,7 @@ use App\Models\Service;
 use App\Models\ServiceCategory;
 use App\Models\ShippingPolicy;
 use App\Models\StaffUser;
+use App\Support\Puro;
 use App\Models\SuperadminPasswordReset;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -53,6 +54,7 @@ class Masters
                 'display_order' => (ServiceCategory::max('display_order') ?? 0) + 1,
             ]);
             $this->flow->audit($u, 'category', $category->id, 'CREATE', 'Kategori layanan ditambahkan.');
+            Puro::clearPublicCache();
 
             return $category;
         });
@@ -68,6 +70,7 @@ class Masters
             }
             $service->update(['active' => false, 'archived_at' => now()]);
             $this->flow->audit($u, 'service', $id, 'ARCHIVE', 'Layanan dihapus dari katalog.');
+            Puro::clearPublicCache();
         });
     }
 
@@ -104,6 +107,7 @@ class Masters
             ];
             $s->versions()->create($v);
             $this->flow->audit($u, 'service', $s->id, 'PUBLISH', 'Versi tarif dan poster diterbitkan.');
+            Puro::clearPublicCache();
         });
     }
 
@@ -126,6 +130,7 @@ class Masters
                 ]
             ));
             $this->flow->audit($user, 'service', $id, $useDefault ? 'RESTORE_MEDIA' : 'HIDE_MEDIA', 'Gambar publik layanan diperbarui.');
+            Puro::clearPublicCache();
         });
     }
 
@@ -142,6 +147,7 @@ class Masters
                 'media_hidden' => $action === 'hide',
             ]);
             $this->flow->audit($user, $section === 'branches' ? 'branch' : 'promotion', $id, strtoupper($action).'_MEDIA', 'Foto publik diperbarui.');
+            Puro::clearPublicCache();
         });
     }
 
@@ -164,6 +170,7 @@ class Masters
                 $this->publishQris($group, $u, $qrisImage);
                 $this->flow->audit($u, 'qris', $group->id, 'PUBLISH', 'QRIS grup diperbarui melalui pengaturan cabang.');
             }
+            Puro::clearPublicCache();
         });
     }
 
@@ -239,6 +246,7 @@ class Masters
             $p->save();
             $p->versions()->create(['version' => ($p->versions()->max('version') ?? 0) + 1, 'percent' => $d['percent'], 'cap_amount' => $d['cap_amount'], 'starts_at' => $d['starts_at'] ?: null, 'ends_at' => $d['ends_at'] ?: null, 'created_by' => $u->id]);
             $this->flow->audit($u, 'promotion', $p->id, 'PUBLISH', 'Versi promo disimpan.', $p->branch_id);
+            Puro::clearPublicCache();
         });
     }
 
@@ -250,6 +258,7 @@ class Masters
             if ($p->archived_at === null) {
                 $p->update(['active' => false, 'archived_at' => now()]);
                 $this->flow->audit($u, 'promotion', $id, 'ARCHIVE', 'Promo diarsipkan dan riwayat transaksi dipertahankan.', $p->branch_id);
+                Puro::clearPublicCache();
             }
         });
     }
@@ -263,6 +272,7 @@ class Masters
             abort_unless($user->isRole('superadmin') || ($user->isRole('admin') && $promo->branch_id === $user->branch_id), 403);
             $promo->update(['active' => ! $promo->active]);
             $this->flow->audit($user, 'promotion', $id, $promo->active ? 'ACTIVATE' : 'DEACTIVATE', 'Status promo diperbarui.', $promo->branch_id);
+            Puro::clearPublicCache();
         });
     }
 

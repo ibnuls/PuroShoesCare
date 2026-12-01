@@ -103,6 +103,11 @@ class Order extends Record
         return $this->hasOne(OrderCancellation::class);
     }
 
+    public function creator()
+    {
+        return $this->belongsTo(StaffUser::class, 'created_by');
+    }
+
     public function history()
     {
         return $this->hasMany(OrderStatusHistory::class)->orderBy('sequence_no');

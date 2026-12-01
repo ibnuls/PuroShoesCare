@@ -7,7 +7,9 @@
         $s = $q?->latestSubmission;
         $desk = $user->isRole('admin') || $user->isRole('superadmin');
         $back = route('staff.dashboard', array_filter($backFilters, fn ($value) => $value !== ''));
-        $wa = $desk ? Puro::whatsapp($order->customer_phone, "Halo, ini admin PURO.\nKode pesanan: " . $order->access_code . "\nLayanan: " . $order->tariff->display_name . "\nStatus: " . Puro::STATES[$order->status] . "\n" . route('track', $order->access_code)) : null;
+        $wa = $desk ? Puro::orderWhatsapp($order) : null;
+        $waRecommended = in_array($order->status, ['WAITING_APPROVAL', 'NEEDS_INSPECTION', 'PAYMENT_REJECTED', 'WAITING_PICKUP', 'WAITING_HANDOVER', 'WAITING_TECH', 'READY_COLLECTION', 'OUT_FOR_DELIVERY', 'COMPLETE', 'CANCELLED'], true)
+            || (($order->booking_channel ?? 'ONLINE') === 'OFFLINE' && $order->status === 'WAITING_PAYMENT');
     @endphp
     <div class="puro-dialog-content" wire:poll.8s.visible>
         <div class="modal-head">
@@ -22,6 +24,8 @@
                 'Jenis barang' => $order->items->first()?->item_description,
                 'Treatment' => $order->tariff->display_name . ' × ' . $order->items->count(),
                 'Metode' => Puro::MODES[$order->fulfilment_mode],
+                'Jalur booking' => ($order->booking_channel ?? 'ONLINE') === 'OFFLINE' ? 'Offline di cabang' : 'Online website',
+                'Metode bayar' => Puro::PAYMENTS[$order->payment_method ?? 'QRIS'] ?? $order->payment_method,
                 'Alamat' => $order->customer_address,
                 'Jarak' => $order->distance_km === null ? null : number_format($order->distance_km, 2, ',', '.') . ' km',
                 'Total' => Puro::money($order->total()),
@@ -34,14 +38,21 @@
             @endforeach
         </div>
         @include('partials.feedback')
-        @if ($wa)
-            <div class="payment-message-actions"><a class="btn btn-whatsapp btn-sm" href="{{ $wa }}" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a><small class="help-text">Pesan berisi detail transaksi dan status saat ini.</small></div>
+        @if ($desk && ($wa || $q))
+            <div class="payment-message-actions">
+                @if ($wa)
+                    <a class="btn btn-whatsapp btn-sm" href="{{ $wa }}" target="_blank" rel="noopener noreferrer">{{ $waRecommended ? 'Kirim Konfirmasi WA ↗' : 'WhatsApp ↗' }}</a>
+                @endif
+                @if ($q)
+                    <a class="btn btn-dark btn-sm" href="{{ route('staff.order.invoice', ['id' => $order->id, 'print' => 1]) }}" target="_blank" rel="noopener">Cetak Invoice ↗</a>
+                @endif
+                <small class="help-text">Draf pesan WA otomatis menyesuaikan status pesanan saat ini.</small>
+            </div>
         @endif
-        @if ($s && $user->isRole('admin') && $user->allows('payments.review'))
+        @if ($s && $s->proof && ($order->payment_method ?? 'QRIS') !== 'CASH' && $user->isRole('admin') && $user->allows('payments.review'))
             <section class="payment-proof">
                 <span class="eyebrow">VERIFIKASI MANUAL / QRIS</span><h3>Bukti pembayaran customer</h3>
                 <div class="detail-grid">
-                    <div class="detail-item"><span>Nomor referensi</span><strong>{{ $s->reference->canonical_reference }}</strong></div>
                     <div class="detail-item"><span>Total yang dikonfirmasi</span><strong>{{ Puro::money($s->claimed_amount) }}</strong></div>
                     <div class="detail-item"><span>Diunggah</span><strong>{{ Puro::date($s->submitted_at) }}</strong></div>
                 </div>

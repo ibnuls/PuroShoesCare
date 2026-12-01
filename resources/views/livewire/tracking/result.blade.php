@@ -28,12 +28,12 @@
         @include('livewire.tracking.quote')
     @endif
     @if ($order->status === 'WAITING_PAYMENT' && $quote?->decision === 'ACCEPTED')
-        <div class="v3610-quote-actions"><a class="btn btn-dark" href="{{ route('book.checkout', $order->access_code) }}" wire:navigate>Lanjut ke pembayaran ↗</a></div>
+        <div class="v3610-quote-actions"><a class="btn btn-dark" href="{{ route('book.checkout', $order->access_code) }}" wire:navigate>{{ $order->payment_method === 'CASH' ? 'Lihat instruksi bayar tunai' : 'Lanjut ke pembayaran' }} ↗</a></div>
     @endif
 @elseif ($order->status === 'PAYMENT_REJECTED' && $quote?->decision === 'ACCEPTED')
     <section class="payment-retry">
         <h3>Kirim ulang bukti pembayaran</h3>
-        <p class="help-text">Pakai referensi yang sama jika kamu memperbaiki gambar dari transaksi sebelumnya.</p>
+        <p class="help-text">Unggah foto bukti pembayaran yang jelas dan sesuai nominal tagihan.</p>
         @include('livewire.tracking.payment-fields', ['retry' => true])
     </section>
 @endif

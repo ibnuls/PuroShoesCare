@@ -14,6 +14,9 @@
                     </select>
                 </label>
             @endif
+            @if ($actor->isRole('superadmin') || ($actor->isRole('admin') && $actor->allows('orders.manage')))
+                <a class="btn btn-dark btn-sm" href="{{ route('staff.booking') }}" wire:navigate>+ Pesanan Offline</a>
+            @endif
             <span class="report-tag">{{ \App\Support\Puro::date(now()) }}</span>
         </div>
     </div>
@@ -147,6 +150,9 @@
                             <td><strong>{{ $puroMoney($order->total()) }}</strong></td>
                             <td><div class="order-row-actions">
                                 <a class="btn btn-dark btn-sm" href="{{ route('staff.order', ['id' => $order->id, 'branch' => $branch, 'status' => $status, 'search' => $search]) }}" wire:navigate aria-label="Lihat detail {{ $order->access_code }}">Lihat detail ↗</a>
+                                @if ($isManagement && $order->currentQuote)
+                                    <a class="btn btn-ghost btn-sm" href="{{ route('staff.order.invoice', ['id' => $order->id, 'print' => 1]) }}" target="_blank" rel="noopener" aria-label="Cetak invoice {{ $order->access_code }}">Invoice ↗</a>
+                                @endif
                             </div></td>
                         </tr>
                     @empty

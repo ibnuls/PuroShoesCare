@@ -1,11 +1,12 @@
 @php
     $groups = [
-        'Workspace' => $isSuper ? ['dashboard', 'reports', 'audit'] : ['dashboard', 'audit'],
+        'Workspace' => $isSuper ? ['dashboard', 'booking', 'reports', 'audit'] : ['dashboard', 'booking', 'audit'],
         $isSuper ? 'Pengaturan Pusat' : 'Operasional Cabang' => $isSuper ? ['branches', 'promos', 'accounts', 'permissions', 'security'] : ['promos', 'accounts', 'reports'],
         'Konten Publik' => ['catalog', 'knowledge'],
     ];
     $icons = [
         'dashboard' => '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+        'booking' => '<path d="M12 5v14m-7-7h14"/><rect x="3" y="3" width="18" height="18" rx="3"/>',
         'audit' => '<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6m-6 4h4"/>',
         'reports' => '<path d="M3 4v16h18M8 15v-4m5 4V8m5 7V5"/>',
         'catalog' => '<path d="M4 5h16v14H4zM8 9h8m-8 4h8"/>',
@@ -21,7 +22,10 @@
 <nav id="staff-nav" class="staff-navigation" aria-label="Navigasi staf" @click="staffMenu = false">
     @foreach ($groups as $group => $tabs)
         @php
-            $visibleTabs = array_filter($tabs, fn ($tab) => in_array($tab, ['dashboard', 'audit'], true) || ($tab === 'security' && $isSuper) || $actor->allows($tab));
+            $visibleTabs = array_filter($tabs, fn ($tab) => in_array($tab, ['dashboard', 'audit'], true)
+                || ($tab === 'booking' && ($isSuper || ($actor->isRole('admin') && $actor->allows('orders.manage'))))
+                || ($tab === 'security' && $isSuper)
+                || $actor->allows($tab));
         @endphp
         @if ($visibleTabs)
             <div class="sidebar-group">
@@ -30,12 +34,14 @@
                     @php
                         $active = match ($tab) {
                             'dashboard' => request()->routeIs('staff.dashboard', 'staff.order'),
+                            'booking' => request()->routeIs('staff.booking'),
                             'audit' => request()->routeIs('staff.audit'),
                             'security' => request()->routeIs('staff.security'),
                             default => $activeTab === $tab || ($tab === 'branches' && $activeTab === 'qris'),
                         };
                         $href = match ($tab) {
                             'dashboard' => route('staff.dashboard'),
+                            'booking' => route('staff.booking'),
                             'audit' => route('staff.audit'),
                             'security' => route('staff.security'),
                             default => route('staff.manage', $tab),

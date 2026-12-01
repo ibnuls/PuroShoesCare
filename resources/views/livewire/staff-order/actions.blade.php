@@ -35,7 +35,14 @@
                             customer</button>
                     </details>
                 @endif
-                @if ($order->status === 'PENDING_PAYMENT' && $q?->latestSubmission && $user->allows('payments.review'))
+                @if ($order->status === 'WAITING_PAYMENT' && ($order->payment_method ?? 'QRIS') === 'CASH' && !$order->verifiedPayment && $user->allows('payments.review'))
+                    <div class="payment-review">
+                        <h3>Konfirmasi pembayaran tunai</h3>
+                        <p class="help-text">Tagihan pesanan tunai ini sebesar <strong>{{ \App\Support\Puro::money($order->total()) }}</strong> (tanpa QRIS).</p>
+                        <label class="checkbox-line"><input type="checkbox" wire:model="cashConfirmed"> Uang tunai sesuai total tagihan sudah diterima langsung di cabang.</label>
+                        <button class="btn btn-dark" type="button" wire:click="confirmCash" wire:confirm="Konfirmasi penerimaan pembayaran tunai ini?" wire:loading.attr="disabled">Terima Pembayaran Tunai ↗</button>
+                    </div>
+                @elseif ($order->status === 'PENDING_PAYMENT' && $q?->latestSubmission && $user->allows('payments.review'))
                     @include('livewire.staff-order.review')
                 @elseif ($order->status === 'PAYMENT_REJECTED')
                     <h3>Menunggu perbaikan bukti</h3><p class="muted">Customer dapat melihat alasan penolakan dan mengirim ulang bukti melalui Cek status.</p>
