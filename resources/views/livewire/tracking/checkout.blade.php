@@ -6,7 +6,7 @@
     $group = $qr?->account?->group_name ?? $order->branch->qrisAccount?->group_name;
     $retry = $order->status === 'PAYMENT_REJECTED';
 @endphp
-<div class="container page-shell" wire:poll.6s.visible>
+<div class="container page-shell" wire:poll.4s.visible>
     <div class="page-intro">
         <div>
             <span class="eyebrow">{{ $isCash ? 'CHECKOUT / CASH PAYMENT' : ($quote->kind === 'FIXED' ? 'CHECKOUT / PAYMENT' : 'APPROVED QUOTE / PAYMENT') }}</span>

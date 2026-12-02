@@ -13,7 +13,9 @@
             <div class="rule quote-rule"></div>
             <div class="summary-row total"><span>{{ $assessment ? 'Estimasi total' : 'Total' }}</span><strong>{{ $range($estimate['totalMin'], $estimate['totalMax']) }}</strong></div>
             @if ($assessment)
-                <p class="v3610-estimate-hint">Belum menjadi tagihan. Admin Cabang mengajukan harga per barang. Lu setujui dulu di web sebelum bayar.</p>
+                <p class="v3610-estimate-hint"><strong>Catatan:</strong> Estimasi di atas belum menjadi tagihan tetap. Harga akhir menyesuaikan tingkat keparahan kondisi barang dan disetujui dulu di web sebelum bayar.</p>
+            @else
+                <p class="v3610-estimate-hint">Pastikan layanan sesuai kondisi barang. Bila barang membutuhkan penanganan khusus akibat tingkat keparahan kondisi, admin akan menginformasikan sebelum pengerjaan.</p>
             @endif
         @elseif ($pricingError)
             <div class="notice warn">{{ $pricingError }}</div>

@@ -45,6 +45,9 @@
                     </select></div>
                     <div class="field-wrap"><label for="f-qty">Jumlah barang (1–20) *</label><input class="field" id="f-qty" wire:model.live.debounce.300ms="quantity" type="number" min="1" max="20" step="1" placeholder="1" required></div>
                 </div>
+                <div class="notice warn" style="margin: 14px 0 4px">
+                    <strong>Perhatian Harga:</strong> Harga akhir perawatan menyesuaikan tingkat keparahan kondisi barang (seperti noda membandel, jamur, kerusakan material, atau tingkat kesulitan). Untuk layanan harga rentang/penilaian, harga pasti diajukan staf untuk disetujui sebelum pembayaran.
+                </div>
                 <div class="form-section-title">02 — METODE LAYANAN</div>
                 <div class="choice-row">
                     @foreach ([

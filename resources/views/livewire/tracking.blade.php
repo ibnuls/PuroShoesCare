@@ -4,7 +4,7 @@
     @elseif ($stage === 'success' && $order)
         @include('livewire.tracking.success')
     @else
-        <div class="container page-shell tracking-shell" wire:poll.6s.visible>
+        <div class="container page-shell tracking-shell" wire:poll.4s.visible>
             <div class="page-intro puro-public-intro">
                 <div><span class="eyebrow">PURO / TRACKING</span><h1>Status <span class="accent-word">pesanan.</span></h1></div>
                 <p>Pantau verifikasi pembayaran, penawaran harga, dan progres perawatan barang.</p>

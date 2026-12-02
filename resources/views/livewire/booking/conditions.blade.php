@@ -1,7 +1,7 @@
 @use('App\Support\Puro')
 <section class="v3610-condition-section">
     <div class="form-section-title">04 — KONDISI BARANG & PENILAIAN HARGA</div>
-    <div class="notice">{{ $tariff->pricing_mode === 'QUOTE' ? 'Harga ditetapkan setelah penilaian.' : 'Harga ' . Puro::tariffPrice($tariff) . ' per ' . $tariff->unit . ' ditetapkan setelah penilaian.' }} Setiap barang mendapat penilaian sendiri. Upload minimal satu, maksimal tiga foto per barang.</div>
+    <div class="notice warn"><strong>Peringatan Penilaian Kondisi:</strong> {{ $tariff->pricing_mode === 'QUOTE' ? 'Harga ditetapkan setelah penilaian.' : 'Harga ' . Puro::tariffPrice($tariff) . ' per ' . $tariff->unit . ' menyesuaikan tingkat keparahan kondisi barang.' }} Setiap barang dinilai masing-masing berdasarkan foto/fisik. Upload minimal 1, maksimal 3 foto per barang.</div>
     @foreach ($d['items'] as $i => $item)
         <div class="v3610-condition-card" wire:key="item-{{ $item['_key'] ?? $i }}">
             <h3>Barang {{ $i + 1 }} / {{ $tariff->display_name }}</h3>

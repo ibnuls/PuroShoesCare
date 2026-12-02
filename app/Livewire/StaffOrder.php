@@ -143,7 +143,7 @@ class StaffOrder extends Component
 
     public function render(OrderAccess $a)
     {
-        $u = auth()->user()->loadMissing('role.permissions', 'branch');
+        $u = auth()->user()->fresh(['role.permissions', 'branch']);
         $o = Order::with(['tariff', 'branch', 'items.photos.media', 'currentQuote.latestSubmission.proof', 'currentQuote.lines', 'quotes.submissions.proof', 'verifiedPayment', 'receipt', 'tasks.courier', 'latestTreatment.technician', 'treatments.photos.media', 'treatments.qc', 'history', 'cancellation', 'latestInspection'])->findOrFail($this->id);
         $a->view($u, $o);
 

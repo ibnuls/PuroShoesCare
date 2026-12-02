@@ -18,6 +18,10 @@
         @endforeach
     </nav>
 
+    <div class="notice warn" style="margin: 0 0 24px">
+        <strong>Informasi Harga &amp; Kondisi Barang:</strong> Harga akhir perawatan (terutama layanan penilaian/rentang harga) menyesuaikan <strong>tingkat keparahan kondisi barang</strong> seperti noda berat, menguning parah, atau kerusakan material. Harga pasti akan dikonfirmasi staf dan disetujui customer sebelum pembayaran.
+    </div>
+
     @foreach ($categories as $category)
         @php
             $expressTariff = $category->services->pluck('latestTariff')->firstWhere('express_available', true);
@@ -51,7 +55,7 @@
                             <p>{{ \App\Support\Puro::catalogueCopy($service->code, $tariff) }}</p>
                             <div class="v3610-service-meta"><span>{{ $tariff->duration_text }}</span><span>·</span><span>{{ $tariff->needsAssessment() ? 'Penilaian kondisi' : 'Harga tetap' }}</span></div>
                             <div class="v3610-service-price">{{ \App\Support\Puro::tariffPrice($tariff) }} <small>/ {{ $tariff->unit }}</small></div>
-                            <p class="v3610-estimate-hint">{{ $tariff->needsAssessment() ? 'Upload foto, terima penawaran, setujui harga, lalu bayar.' : 'Pilih layanan dan lanjutkan pemesanan.' }}</p>
+                            <p class="v3610-estimate-hint">{{ $tariff->needsAssessment() ? 'Harga menyesuaikan tingkat keparahan kondisi. Upload foto & setujui penawaran sebelum bayar.' : 'Pilih layanan dan lanjutkan pemesanan.' }}</p>
                             <span class="btn btn-dark btn-sm">Lihat detail ↗</span>
                         </div>
                     </a>

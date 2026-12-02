@@ -17,8 +17,6 @@ class StaffUser extends Authenticatable
 
     protected $hidden = ['password_hash', 'remember_token'];
 
-    private ?array $permissionMap = null;
-
     protected function casts(): array
     {
         return ['password_hash' => 'hashed', 'active' => 'boolean', 'archived_at' => 'datetime'];
@@ -62,13 +60,10 @@ class StaffUser extends Authenticatable
         if ($this->isRole('superadmin')) {
             return in_array($permission, ['catalog', 'branches', 'qris', 'accounts', 'permissions', 'promos', 'reports', 'knowledge']);
         }
-        if ($this->permissionMap === null) {
-            $codes = ($this->relationLoaded('role') && $this->role?->relationLoaded('permissions'))
-                ? $this->role->permissions->pluck('code')->all()
-                : ($this->role ? $this->role->permissions()->pluck('code')->all() : []);
-            $this->permissionMap = array_fill_keys($codes, true);
+        if ($this->relationLoaded('role') && $this->role?->relationLoaded('permissions')) {
+            return $this->role->permissions->contains('code', $permission);
         }
 
-        return isset($this->permissionMap[$permission]);
+        return (bool) $this->role?->permissions()->where('code', $permission)->exists();
     }
 }

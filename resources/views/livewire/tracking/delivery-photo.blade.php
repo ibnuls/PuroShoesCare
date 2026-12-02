@@ -2,6 +2,9 @@
                 @php($deliveryPhoto = route('track.delivery-proof', $order->access_code))
                 <section class="delivery-proof" aria-labelledby="delivery-proof-title">
                     <h3 id="delivery-proof-title">Foto bukti pengantaran</h3>
+                    @if ($order->returnDelivery->completed_at)
+                        <p class="muted small">Waktu serah terima · {{ \App\Support\Puro::date($order->returnDelivery->completed_at) }}</p>
+                    @endif
                     @if ($order->returnDelivery->delivery_note)
                         <p><strong>Catatan kurir</strong> · {{ $order->returnDelivery->delivery_note }}</p>
                     @endif

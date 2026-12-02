@@ -19,8 +19,8 @@
     @endif
     @if ($order->tariff->needsAssessment($order->express_requested))
         <div class="timeline v3610-assessment-timeline">
-            <div class="timeline-step {{ $quote ? 'done' : 'current' }}"><div class="timeline-dot">{{ $quote ? '✓' : '1' }}</div><div><h4>Penilaian kondisi</h4><p>{{ $quote ? 'Staf telah mengajukan harga.' : 'Menunggu pemeriksaan staf.' }}</p></div></div>
-            <div class="timeline-step {{ $quote?->decision === 'ACCEPTED' ? 'done' : ($quote ? 'current' : '') }}"><div class="timeline-dot">{{ $quote?->decision === 'ACCEPTED' ? '✓' : '2' }}</div><div><h4>Persetujuan harga</h4><p>{{ $quote?->decision === 'ACCEPTED' ? 'Penawaran v' . $quote->version . ' disetujui customer.' : 'Pembayaran dibuka setelah harga disetujui.' }}</p></div></div>
+            <div class="timeline-step {{ $quote ? 'done' : 'current' }}"><div class="timeline-dot">{{ $quote ? '✓' : '1' }}</div><div><h4>Penilaian kondisi</h4><p>{{ $quote ? 'Staf telah mengajukan harga · ' . Puro::date($quote->created_at) : 'Menunggu pemeriksaan staf · ' . Puro::date($order->created_at) }}</p></div></div>
+            <div class="timeline-step {{ $quote?->decision === 'ACCEPTED' ? 'done' : ($quote ? 'current' : '') }}"><div class="timeline-dot">{{ $quote?->decision === 'ACCEPTED' ? '✓' : '2' }}</div><div><h4>Persetujuan harga</h4><p>{{ $quote?->decision === 'ACCEPTED' ? 'Penawaran v' . $quote->version . ' disetujui customer · ' . Puro::date($quote->decided_at) : ($quote ? 'Menunggu keputusan customer · ' . Puro::date($quote->created_at) : 'Pembayaran dibuka setelah harga disetujui.') }}</p></div></div>
         </div>
     @endif
     @include('livewire.tracking.inspection')

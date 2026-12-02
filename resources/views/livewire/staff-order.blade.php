@@ -11,7 +11,7 @@
         $waRecommended = in_array($order->status, ['WAITING_APPROVAL', 'NEEDS_INSPECTION', 'PAYMENT_REJECTED', 'WAITING_PICKUP', 'WAITING_HANDOVER', 'WAITING_TECH', 'READY_COLLECTION', 'OUT_FOR_DELIVERY', 'COMPLETE', 'CANCELLED'], true)
             || (($order->booking_channel ?? 'ONLINE') === 'OFFLINE' && $order->status === 'WAITING_PAYMENT');
     @endphp
-    <div class="puro-dialog-content" wire:poll.8s.visible>
+    <div class="puro-dialog-content" wire:poll.5s.visible>
         <div class="modal-head">
             <div><span class="eyebrow">{{ $order->branch->name }} / ORDER DETAIL</span><h2 id="staff-order-code">{{ $order->access_code }}</h2></div>
             <a class="icon-close" href="{{ $back }}" x-ref="close" wire:navigate aria-label="Tutup">×</a>

@@ -1,4 +1,4 @@
-<div wire:poll.12s.visible>
+<div wire:poll.5s.visible>
     <div class="dashboard-intro">
         <div>
             <span class="eyebrow">OPERATIONS OVERVIEW / {{ mb_strtoupper($selectedBranch?->name ?? $actor->branch?->name ?? 'ALL BRANCHES') }}</span>

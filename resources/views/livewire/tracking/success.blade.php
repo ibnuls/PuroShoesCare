@@ -1,4 +1,4 @@
-<div class="container page-shell tracking-shell" wire:poll.6s.visible>
+<div class="container page-shell tracking-shell" wire:poll.4s.visible>
     <div class="success-hero" x-data="puroReceipt" x-init="remember(@js($order->access_code), @js($order->tariff->display_name . ' · ' . $order->branch->name))">
         <div class="success-mark" aria-hidden="true">✓</div><span class="pill green">STEP 03 / 03</span>
         <h2>{{ $order->status === 'PENDING_PAYMENT' ? 'Bukti pembayaran terkirim.' : 'Status pembayaran PURO.' }}</h2>

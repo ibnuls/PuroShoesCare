@@ -60,7 +60,7 @@ class Dashboard extends Component
 
     public function render(OrderAccess $access, Reports $reports)
     {
-        $actor = auth()->user()->loadMissing('role.permissions', 'branch');
+        $actor = auth()->user()->fresh(['role.permissions', 'branch']);
         $branches = $actor->isRole('superadmin') ? Branch::orderBy('id')->get() : collect();
         $selectedBranch = $branches->firstWhere('id', (int) $this->branch);
         $q = $access->scope(Order::query(), $actor)

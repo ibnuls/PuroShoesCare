@@ -64,7 +64,7 @@ class Tracking extends Component
 
     public function order(): ?Order
     {
-        return $this->code ? Order::with(['branch.qrisAccount.latestVersion.media', 'tariff', 'currentQuote.lines', 'currentQuote.latestSubmission.reference', 'history', 'latestInspection', 'cancellation', 'qrisVersion.account', 'qrisVersion.media', 'receipt', 'verifiedPayment', 'returnDelivery'])
+        return $this->code ? Order::with(['branch.qrisAccount.latestVersion.media', 'tariff', 'currentQuote.lines', 'currentQuote.latestSubmission', 'history', 'latestInspection', 'cancellation', 'qrisVersion.account', 'qrisVersion.media', 'receipt', 'verifiedPayment.submission', 'tasks', 'latestTreatment.qc', 'returnDelivery'])
             ->withCount('items')->where('access_code_hash', hash('sha256', $this->code))->first() : null;
     }
 

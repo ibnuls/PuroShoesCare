@@ -65,13 +65,9 @@
                 @endif
 
                 <div class="form-section-title">02 — RINCIAN BARANG {{ $tariff && $tariff->pricing_mode !== 'FIXED' ? '& HARGA KESEPAKATAN' : '' }}</div>
-                @if ($tariff && $tariff->pricing_mode !== 'FIXED')
-                    <p class="small muted">
-                        {{ $tariff->pricing_mode === 'RANGE'
-                            ? 'Rentang harga layanan ini: ' . Puro::money($tariff->min_price) . ' – ' . Puro::money($tariff->max_price) . ' per barang.'
-                            : 'Tentukan harga per barang sesuai hasil pengecekan fisik di kasir.' }}
-                    </p>
-                @endif
+                <div class="notice warn" style="margin: 0 0 14px">
+                    <strong>Perhatian Harga:</strong> Pastikan cek fisik barang bersama customer — harga menyesuaikan tingkat keparahan kondisi barang{{ $tariff && $tariff->pricing_mode === 'RANGE' ? ' (' . Puro::tariffPrice($tariff) . ' per ' . $tariff->unit . ')' : '' }}.
+                </div>
 
                 @foreach ($d['items'] as $idx => $item)
                     <fieldset class="item-editor" wire:key="offline-item-{{ $idx }}">

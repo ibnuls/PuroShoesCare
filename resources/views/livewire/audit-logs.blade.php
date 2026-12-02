@@ -1,4 +1,4 @@
-<div>
+<div wire:poll.6s.visible>
     @php
         $roleLabels = [
             'superadmin' => 'Super Admin',
