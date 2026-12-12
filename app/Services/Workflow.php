@@ -2,6 +2,9 @@
 
 namespace App\Services;
 
+use App\Aspects\Attributes\AuditLog as AopAuditLog;
+use App\Aspects\Attributes\AuthorizeRole;
+use App\Aspects\Attributes\MonitorPerformance;
 use App\Models\AuditLog;
 use App\Models\Branch;
 use App\Models\Order;
@@ -147,6 +150,11 @@ class Workflow
         });
     }
 
+    #[AuthorizeRole(['admin', 'superadmin'])]
+
+    #[AopAuditLog(action: 'AOP_BOOK_OFFLINE', entityType: 'order', summary: 'AOP mencatat pembuatan pesanan offline cabang.')]
+
+    #[MonitorPerformance(slowThresholdMs: 500)]
     public function bookOffline(StaffUser $u, array $data, $receiptPhoto = null): Order
     {
         $u = $u->fresh();
@@ -275,6 +283,9 @@ class Workflow
         });
     }
 
+    #[AuthorizeRole(['admin', 'superadmin'])]
+
+    #[MonitorPerformance]
     public function quote(StaffUser $u, int $id, array $prices, string $note, bool $expressAccepted, int $expectedVersion): void
     {
         DB::transaction(function () use ($u, $id, $prices, $note, $expressAccepted, $expectedVersion) {
@@ -423,6 +434,9 @@ class Workflow
         $this->audit($u, 'order', $o->id, 'PAYMENT_VERIFIED', "Pembayaran tunai pesanan #{$o->id} diterima di cabang.", $o->branch_id);
     }
 
+    #[AuthorizeRole(['admin', 'superadmin'])]
+
+    #[MonitorPerformance]
     public function confirmCashPayment(StaffUser $u, int $id): void
     {
         DB::transaction(function () use ($u, $id) {
@@ -441,6 +455,9 @@ class Workflow
         });
     }
 
+    #[AuthorizeRole(['admin', 'superadmin'])]
+
+    #[MonitorPerformance]
     public function reviewPayment(StaffUser $u, int $id, int $submissionId, bool $accept, string $typedReference = '', string $reason = '', bool $bankChecked = false): void
     {
         DB::transaction(function () use ($u, $id, $submissionId, $accept, $reason, $bankChecked) {
@@ -501,6 +518,7 @@ class Workflow
         });
     }
 
+    #[AuthorizeRole(['admin', 'superadmin'])]
     public function assignCourier(StaffUser $u, int $id, int $courierId): void
     {
         DB::transaction(function () use ($u, $id, $courierId) {
@@ -516,6 +534,9 @@ class Workflow
         });
     }
 
+    #[AuthorizeRole(['courier', 'superadmin'])]
+
+    #[MonitorPerformance]
     public function courier(StaffUser $u, int $id, int $taskId, bool $complete, $file = null, string $deliveryNote = ''): void
     {
         $this->media->atomic(function () use ($u, $id, $taskId, $complete, $file, $deliveryNote) {
@@ -549,6 +570,7 @@ class Workflow
         });
     }
 
+    #[AuthorizeRole(['admin', 'superadmin'])]
     public function assignTech(StaffUser $u, int $id, int $techId): void
     {
         DB::transaction(function () use ($u, $id, $techId) {
@@ -563,6 +585,9 @@ class Workflow
         });
     }
 
+    #[AuthorizeRole(['tech', 'superadmin'])]
+
+    #[MonitorPerformance]
     public function treatment(StaffUser $u, int $id, int $cycleId, bool $finish, $file, string $note = ''): void
     {
         $this->media->atomic(function () use ($u, $id, $cycleId, $finish, $file, $note) {
@@ -579,6 +604,11 @@ class Workflow
         });
     }
 
+    #[AuthorizeRole(['qc', 'superadmin'])]
+
+    #[AopAuditLog(action: 'AOP_QC_REVIEW', entityType: 'order', summary: 'AOP mencatat hasil inspeksi Quality Control.')]
+
+    #[MonitorPerformance]
     public function qc(StaffUser $u, int $id, int $cycleId, bool $pass, string $note): void
     {
         DB::transaction(function () use ($u, $id, $cycleId, $pass, $note) {
