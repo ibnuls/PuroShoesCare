@@ -137,6 +137,7 @@ PHP;
         $returnDecl = $returnType ? ': ' . self::formatType($returnType) : '';
         $isVoid = $returnType instanceof ReflectionNamedType && $returnType->getName() === 'void';
         $returnKeyword = $isVoid ? '' : 'return ';
+        $voidReturn = $isVoid ? ' return;' : '';
 
         return <<<PHP
 
@@ -144,8 +145,7 @@ PHP;
     {
         \$args = func_get_args();
         if (\$this->__aopKernel === null) {
-            {$returnKeyword}parent::{$name}(...\$args);
-            return;
+            {$returnKeyword}parent::{$name}(...\$args);{$voidReturn}
         }
 
         {$returnKeyword}\$this->__aopKernel->intercept(
