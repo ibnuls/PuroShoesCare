@@ -8,7 +8,6 @@ Sistem Informasi Manajemen Operasional dan Layanan Perawatan Sepatu berbasis web
 
 * **Nama Aplikasi:** PURO Shoes Care Operations Center
 * **Mata Kuliah:** Rekayasa Perangkat Lunak (RPL)
-* **Pengembang:** Alvito Septiawan (NPM `50423140` — Teknik Informatika, Universitas Gunadarma)
 * **Repository GitHub:** `ibnuls/PuroShoesCare`
   * Branch `rpl` — Implementasi arsitektur *Aspect-Oriented Programming* (AOP)
   * Branch `main` — *Baseline* aplikasi konvensional (Non-AOP)
