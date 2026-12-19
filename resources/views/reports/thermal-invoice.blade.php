@@ -2,14 +2,18 @@
 @php
     $invoiceNo = 'INV-' . $order->created_at->timezone(config('puro.timezone'))->format('Ymd') . '-' . str_pad((string) $order->id, 5, '0', STR_PAD_LEFT);
     $verified = $order->verifiedPayment?->submission;
-    $method = $order->payment_method ?? 'QRIS';
+    $method = ($order->payment_method ?? 'QRIS') === 'CASH' ? 'TUNAI' : 'QRIS';
     $paymentLabel = match (true) {
-        $verified !== null => 'LUNAS · ' . ($method === 'CASH' ? 'TUNAI' : 'QRIS'),
+        $verified !== null => 'LUNAS - ' . $method,
         $order->status === 'PENDING_PAYMENT' => 'MENUNGGU VERIFIKASI',
         $order->status === 'CANCELLED' => 'DIBATALKAN',
-        default => 'BELUM LUNAS · ' . ($method === 'CASH' ? 'TUNAI' : 'QRIS'),
+        default => 'BELUM LUNAS - ' . $method,
     };
     $promoCode = $order->promotionVersion?->promotion?->code;
+
+    $groupedLines = $quote->lines
+        ->groupBy(fn ($line) => mb_strtolower(trim($line->item?->item_description ?? '')) . '|' . $line->unit_price . '|' . $line->express_fee)
+        ->values();
 @endphp
 <!doctype html>
 <html lang="id">
@@ -79,47 +83,50 @@
 
         .center { text-align: center; }
         .brand-title {
-            font-size: 16px;
+            font-size: 15px;
             font-weight: 900;
-            letter-spacing: .04em;
+            letter-spacing: .03em;
             margin: 0;
         }
-        body[data-paper="58"] .brand-title { font-size: 14px; }
+        body[data-paper="58"] .brand-title { font-size: 13.5px; }
         .sub {
-            font-size: 11px;
+            font-size: 11.5px;
             margin: 2px 0 0;
         }
         .divider {
             border: 0;
             border-top: 1px dashed #000;
-            margin: 9px 0;
+            margin: 8px 0;
         }
-        .divider-double {
-            border: 0;
-            border-top: 2px solid #000;
-            margin: 9px 0;
+        .meta-table {
+            width: 100%;
+            border-collapse: collapse;
         }
-        .meta-row, .sum-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            gap: 8px;
-            margin: 3px 0;
+        .meta-table td {
+            padding: 1.5px 0;
+            vertical-align: top;
         }
-        .meta-row span:first-child, .sum-row span:first-child {
-            flex-shrink: 0;
+        .meta-label {
+            white-space: nowrap;
+            width: 68px;
         }
-        .meta-row strong, .sum-row strong {
-            text-align: right;
+        body[data-paper="58"] .meta-label { width: 60px; }
+        .meta-sep {
+            width: 10px;
+            text-align: center;
+        }
+        .meta-val {
             word-break: break-word;
         }
-        .status-box {
-            border: 1.5px solid #000;
-            padding: 5px 6px;
+        .status-line {
             text-align: center;
             font-weight: 900;
-            margin: 8px 0;
             letter-spacing: .04em;
+            padding: 2px 0;
+        }
+        .section-label {
+            font-weight: 900;
+            margin: 4px 0 6px;
         }
         .item-block {
             margin: 6px 0;
@@ -131,20 +138,42 @@
         .item-price-line {
             display: flex;
             justify-content: space-between;
+            align-items: flex-start;
             gap: 8px;
-            font-size: 11px;
+            padding-left: 16px;
         }
-        .grand-total {
-            font-size: 14px;
+        .item-price-line span:first-child {
+            word-break: break-word;
+        }
+        .item-price-line strong {
+            white-space: nowrap;
+            font-weight: 400;
+        }
+        .sum-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 8px;
+            margin: 2.5px 0;
+        }
+        .sum-row.grand-total {
             font-weight: 900;
+            font-size: 13px;
             margin-top: 4px;
         }
-        body[data-paper="58"] .grand-total { font-size: 12.5px; }
+        body[data-paper="58"] .sum-row.grand-total { font-size: 12px; }
         .footer-note {
-            font-size: 10.5px;
             text-align: center;
             margin-top: 10px;
-            line-height: 1.4;
+            font-size: 11px;
+            line-height: 1.45;
+        }
+        .footer-note p {
+            margin: 0 0 8px;
+        }
+        .footer-note p:last-child {
+            margin-bottom: 0;
+            font-weight: 700;
         }
         @media print {
             body {
@@ -181,49 +210,52 @@
     <main class="receipt">
         <div class="center">
             <p class="brand-title">PURO SHOES CARE</p>
-            <p class="sub"><strong>{{ $order->branch->name }}</strong></p>
-            <p class="sub">{{ $order->branch->address }}</p>
+            <p class="sub">{{ $order->branch->area }}</p>
         </div>
 
         <hr class="divider">
 
-        <div class="meta-row"><span>No. Invoice</span><strong>{{ $invoiceNo }}</strong></div>
-        <div class="meta-row"><span>Kode Order</span><strong>{{ $order->access_code }}</strong></div>
-        <div class="meta-row"><span>Tanggal</span><strong>{{ Puro::date($order->created_at) }}</strong></div>
-        <div class="meta-row"><span>Pelanggan</span><strong>{{ $order->customer_name }}</strong></div>
-        <div class="meta-row"><span>WhatsApp</span><strong>{{ $order->customer_phone }}</strong></div>
-        <div class="meta-row"><span>Layanan Antar</span><strong>{{ Puro::MODES[$order->fulfilment_mode] }}</strong></div>
-        <div class="meta-row"><span>Metode Bayar</span><strong>{{ Puro::PAYMENTS[$method] ?? $method }}</strong></div>
-        <div class="meta-row"><span>Admin</span><strong>{{ $cashier->full_name }}</strong></div>
-
-        <div class="status-box">{{ $paymentLabel }}</div>
-
-        @if ($verified)
-            <div class="meta-row"><span>Waktu Lunas</span><strong>{{ Puro::date($verified->reviewed_at) }}</strong></div>
-        @endif
+        <table class="meta-table">
+            <tr><td class="meta-label">Invoice</td><td class="meta-sep">:</td><td class="meta-val">{{ $invoiceNo }}</td></tr>
+            <tr><td class="meta-label">Order</td><td class="meta-sep">:</td><td class="meta-val">{{ $order->access_code }}</td></tr>
+            <tr><td class="meta-label">Tanggal</td><td class="meta-sep">:</td><td class="meta-val">{{ Puro::date($order->created_at) }}</td></tr>
+            <tr><td class="meta-label">Pelanggan</td><td class="meta-sep">:</td><td class="meta-val">{{ $order->customer_name }}</td></tr>
+            <tr><td class="meta-label">WhatsApp</td><td class="meta-sep">:</td><td class="meta-val">{{ $order->customer_phone }}</td></tr>
+        </table>
 
         <hr class="divider">
+        <div class="status-line">{{ $paymentLabel }}</div>
+        <hr class="divider">
+
+        <div class="section-label">DETAIL PESANAN</div>
 
         @if ($quote->kind === 'LOGISTICS')
             <div class="item-block">
-                <div class="item-title">Biaya Penjemputan (Batal Treatment)</div>
+                <div class="item-title">1. Biaya Penjemputan</div>
                 <div class="item-price-line">
                     <span>Logistik kurir</span>
                     <strong>{{ Puro::money($totals['pickup_fee']) }}</strong>
                 </div>
             </div>
         @else
-            @foreach ($quote->lines as $index => $line)
+            @foreach ($groupedLines as $index => $group)
+                @php
+                    $first = $group->first();
+                    $qty = $group->count();
+                    $desc = $first->item?->item_description ?: 'Barang';
+                    $linePrice = $first->unit_price * $qty;
+                    $expressPrice = $first->express_fee * $qty;
+                @endphp
                 <div class="item-block">
                     <div class="item-title">{{ $index + 1 }}. {{ $order->tariff->display_name }}</div>
                     <div class="item-price-line">
-                        <span>{{ $line->item?->item_description ?: ('Barang ' . ($index + 1)) }}</span>
-                        <strong>{{ Puro::money($line->unit_price) }}</strong>
+                        <span>{{ $desc }} ({{ $qty }} pcs)</span>
+                        <strong>{{ Puro::money($linePrice) }}</strong>
                     </div>
-                    @if ($line->express_fee > 0)
+                    @if ($expressPrice > 0)
                         <div class="item-price-line">
-                            <span>+ Layanan One Day</span>
-                            <strong>{{ Puro::money($line->express_fee) }}</strong>
+                            <span>+ One Day ({{ $qty }} pcs)</span>
+                            <strong>{{ Puro::money($expressPrice) }}</strong>
                         </div>
                     @endif
                 </div>
@@ -232,28 +264,19 @@
 
         <hr class="divider">
 
-        @if ($quote->kind !== 'LOGISTICS')
-            <div class="sum-row"><span>Subtotal ({{ $quote->lines->count() }} item)</span><strong>{{ Puro::money($totals['subtotal']) }}</strong></div>
-        @endif
-        @if ($totals['pickup_fee'] > 0 && $quote->kind !== 'LOGISTICS')
-            <div class="sum-row"><span>Biaya Jemput/Antar</span><strong>{{ Puro::money($totals['pickup_fee']) }}</strong></div>
-        @endif
+        <div class="sum-row"><span>Subtotal</span><span>{{ Puro::money($totals['subtotal']) }}</span></div>
+        <div class="sum-row"><span>Delivery</span><span>{{ $totals['pickup_fee'] > 0 ? Puro::money($totals['pickup_fee']) : '-' }}</span></div>
         @if ($totals['discount'] > 0)
-            <div class="sum-row"><span>Diskon{{ $promoCode ? ' (' . $promoCode . ')' : '' }}</span><strong>-{{ Puro::money($totals['discount']) }}</strong></div>
+            <div class="sum-row"><span>Diskon{{ $promoCode ? ' (' . $promoCode . ')' : '' }}</span><span>-{{ Puro::money($totals['discount']) }}</span></div>
         @endif
-
-        <hr class="divider-double">
-
-        <div class="sum-row grand-total">
-            <span>TOTAL</span>
-            <strong>{{ Puro::money($totals['total']) }}</strong>
-        </div>
+        <div class="sum-row grand-total"><span>TOTAL</span><span>{{ Puro::money($totals['total']) }}</span></div>
 
         <hr class="divider">
 
         <div class="footer-note">
-            Simpan struk &amp; kode pesanan <strong>{{ $order->access_code }}</strong> untuk pengambilan barang dan cek progres perawatan di website PURO.<br>
-            Terima kasih telah mempercayakan perawatan barang Anda di PURO.
+            <p>Terima kasih telah memilih PURO.</p>
+            <p>Simpan nota ini untuk pengambilan<br>dan pengecekan progres pesanan.</p>
+            <p>Pure Care, Pure Solution.</p>
         </div>
     </main>
 
