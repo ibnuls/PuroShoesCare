@@ -77,20 +77,21 @@
             margin: 0 auto;
             padding: 14px 12px 18px;
             box-shadow: 0 8px 24px rgba(0, 0, 0, .12);
+            font-weight: 700;
         }
         body[data-paper="80"] .receipt { width: 76mm; }
-        body[data-paper="58"] .receipt { width: 54mm; font-size: 11px; padding: 10px 8px 14px; }
+        body[data-paper="58"] .receipt { width: 54mm; font-size: 10.5px; padding: 10px 8px 14px; }
 
         .center { text-align: center; }
         .brand-title {
             font-size: 15px;
-            font-weight: 900;
+            font-weight: 700;
             letter-spacing: .03em;
             margin: 0;
         }
-        body[data-paper="58"] .brand-title { font-size: 13.5px; }
+        body[data-paper="58"] .brand-title { font-size: 13px; }
         .sub {
-            font-size: 11.5px;
+            font-size: 11px;
             margin: 2px 0 0;
         }
         .divider {
@@ -110,7 +111,7 @@
             white-space: nowrap;
             width: 68px;
         }
-        body[data-paper="58"] .meta-label { width: 60px; }
+        body[data-paper="58"] .meta-label { width: 58px; }
         .meta-sep {
             width: 10px;
             text-align: center;
@@ -120,12 +121,12 @@
         }
         .status-line {
             text-align: center;
-            font-weight: 900;
+            font-weight: 700;
             letter-spacing: .04em;
             padding: 2px 0;
         }
         .section-label {
-            font-weight: 900;
+            font-weight: 700;
             margin: 4px 0 6px;
         }
         .item-block {
@@ -139,25 +140,35 @@
             display: flex;
             justify-content: space-between;
             align-items: flex-start;
-            gap: 8px;
-            padding-left: 16px;
+            gap: 6px;
+            padding-left: 10px;
         }
         .item-price-line span:first-child {
-            word-break: break-word;
+            min-width: 0;
+            overflow-wrap: anywhere;
         }
         .item-price-line strong {
             white-space: nowrap;
-            font-weight: 400;
+            flex-shrink: 0;
+            font-weight: 700;
         }
         .sum-row {
             display: flex;
             justify-content: space-between;
             align-items: flex-start;
-            gap: 8px;
+            gap: 6px;
             margin: 2.5px 0;
         }
+        .sum-row span:first-child {
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+        .sum-row span:last-child {
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
         .sum-row.grand-total {
-            font-weight: 900;
+            font-weight: 700;
             font-size: 13px;
             margin-top: 4px;
         }
@@ -165,7 +176,7 @@
         .footer-note {
             text-align: center;
             margin-top: 10px;
-            font-size: 11px;
+            font-size: 10.5px;
             line-height: 1.45;
         }
         .footer-note p {
@@ -176,19 +187,30 @@
             font-weight: 700;
         }
         @media print {
+            html,
             body {
                 background: #fff;
-                padding: 0;
-                margin: 0;
+                padding: 0 !important;
+                margin: 0 !important;
+                width: 100% !important;
             }
             .no-print {
                 display: none !important;
             }
             .receipt {
                 box-shadow: none;
-                margin: 0;
+                margin: 0 !important;
                 width: 100% !important;
-                padding: 2mm 2mm 4mm !important;
+                max-width: 100% !important;
+                padding: 2mm 3mm 4mm 0 !important;
+                font-weight: 700 !important;
+                -webkit-text-stroke: 0 !important;
+            }
+            body[data-paper="80"] .receipt {
+                font-size: 11.5px !important;
+            }
+            body[data-paper="58"] .receipt {
+                font-size: 10.5px !important;
             }
         }
     </style>
