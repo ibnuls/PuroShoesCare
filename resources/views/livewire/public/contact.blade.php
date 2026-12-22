@@ -1,5 +1,5 @@
 @php
-    $wa = \App\Support\Puro::whatsapp((string) config('puro.admin_whatsapp'), 'Halo admin PURO, saya perlu bantuan.');
+    $wa = \App\Support\Puro::whatsapp((string) config('puro.admin_whatsapp'), 'Halo, selamat datang di Puro Shoes Care! ada yang bisa kami bantu?');
 @endphp
 <section class="puro-v35-contact" id="contact">
     <div class="container puro-v35-contactinner">
