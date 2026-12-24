@@ -51,6 +51,7 @@
         }
         .toolbar-group {
             display: flex;
+            flex-wrap: wrap;
             align-items: center;
             gap: 6px;
         }
@@ -70,6 +71,11 @@
         .toolbar .btn-print {
             background: #e8ff00;
             border-color: #e8ff00;
+            color: #111;
+        }
+        .toolbar .btn-bt {
+            background: #fff;
+            border-color: #fff;
             color: #111;
         }
         .receipt {
@@ -214,17 +220,18 @@
             }
         }
     </style>
-    <style id="page-size-style">@page { size: 80mm auto; margin: 0; }</style>
+    <style id="page-size-style">@page { size: 58mm auto; margin: 0; }</style>
 </head>
-<body data-paper="80">
+<body data-paper="58">
     <div class="toolbar no-print">
         <div class="toolbar-group" role="group" aria-label="Ukuran kertas thermal">
             <span>Kertas:</span>
-            <button type="button" id="btn-80" class="active" onclick="setPaper('80')">80mm</button>
-            <button type="button" id="btn-58" onclick="setPaper('58')">58mm</button>
+            <button type="button" id="btn-58" class="active" onclick="setPaper('58')">58mm</button>
+            <button type="button" id="btn-80" onclick="setPaper('80')">80mm</button>
         </div>
         <div class="toolbar-group">
             <button type="button" class="btn-print" onclick="window.print()">Cetak Printer</button>
+            <a id="btn-bt-print" class="btn-bt" href="my.bluetoothprint.scheme://{{ $btUrls['58'] }}" title="Cetak dari HP Android lewat aplikasi Bluetooth Print">Bluetooth Print (HP)</a>
             <a href="{{ route('staff.order', $order->id) }}">Kembali</a>
         </div>
     </div>
@@ -303,7 +310,13 @@
     </main>
 
     <script>
+        var BT_URLS = @js($btUrls);
+
         function setPaper(width) {
+            var btLink = document.getElementById('btn-bt-print');
+            if (btLink && BT_URLS[width]) {
+                btLink.setAttribute('href', 'my.bluetoothprint.scheme://' + BT_URLS[width]);
+            }
             document.body.setAttribute('data-paper', width);
             document.getElementById('btn-80').classList.toggle('active', width === '80');
             document.getElementById('btn-58').classList.toggle('active', width === '58');

@@ -34,6 +34,10 @@ Route::get('/track/{code}/delivery-proof', DeliveryProofController::class)
     ->name('track.delivery-proof');
 Route::get('/track/{code?}', Tracking::class)->where('code', '[A-Za-z0-9-]{1,40}')->middleware('throttle:60,1')->name('track');
 Route::get('/poster/{tariff}', PosterController::class)->name('poster');
+Route::get('/invoice/{id}/bluetooth-print', [InvoiceController::class, 'bluetoothJson'])
+    ->whereNumber('id')
+    ->middleware(['signed:relative', 'throttle:30,1'])
+    ->name('invoice.bluetooth.json');
 Route::get('/staff/login', StaffLogin::class)->middleware('guest')->name('login');
 Route::get('/staff/lupa-password', SuperadminForgotPassword::class)->middleware('throttle:30,1')->name('staff.forgot-password');
 Route::get('/staff/reset-password/{token}', SuperadminResetPassword::class)->where('token', '[A-Za-z0-9]{1,128}')->middleware('throttle:30,1')->name('staff.reset-password');
