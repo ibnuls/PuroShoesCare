@@ -92,7 +92,8 @@ class Workflow
             if ($existing = Order::where('request_key', $key)->first()) {
                 return $existing;
             }
-            $b = Branch::where('active', true)->lockForUpdate()->findOrFail($data['branch']);
+            $b = Branch::where('active', true)->lockForUpdate()->find($data['branch']);
+            $this->check($b !== null, 'Cabang ini sedang non-aktif atau tidak tersedia. Pilih cabang aktif lain.');
             $s = Service::where('active', true)->whereNull('archived_at')->lockForUpdate()->find($data['service']);
             $this->check($s !== null, 'Layanan ini sudah tidak tersedia. Pilih layanan lain.');
             $t = $s->latestTariff;
@@ -180,7 +181,8 @@ class Workflow
             if ($existing = Order::where('request_key', $key)->first()) {
                 return $existing;
             }
-            $b = Branch::where('active', true)->lockForUpdate()->findOrFail($branchId);
+            $b = Branch::where('active', true)->lockForUpdate()->find($branchId);
+            $this->check($b !== null, 'Cabang ini sedang non-aktif atau tidak tersedia. Hubungi Super Admin atau pilih cabang aktif lain.');
             $s = Service::where('active', true)->whereNull('archived_at')->lockForUpdate()->find($data['service']);
             $this->check($s !== null, 'Layanan ini sudah tidak tersedia. Pilih layanan lain.');
             $t = $s->latestTariff;

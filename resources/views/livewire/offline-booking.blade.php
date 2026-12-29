@@ -16,6 +16,11 @@
     <div class="order-grid">
         <div class="panel panel-pad">
             <form wire:submit="submit">
+                @if (! $branch || ! $branch->active)
+                    <div class="notice warn" style="margin: 0 0 16px">
+                        <strong>Cabang Tidak Aktif / Tidak Tersedia:</strong> {{ $actor->isRole('superadmin') ? 'Belum ada cabang aktif yang bisa dipilih. Aktifkan cabang terlebih dahulu di menu Manajemen.' : 'Cabang Anda sedang non-aktif sehingga pesanan offline tidak dapat dibuat saat ini. Hubungi Super Admin.' }}
+                    </div>
+                @endif
                 <div class="form-section-title">01 — DATA CUSTOMER &amp; LAYANAN</div>
                 <div class="form-grid">
                     @if ($actor->isRole('superadmin'))
@@ -149,7 +154,7 @@
                     </div>
                 </div>
 
-                <button class="btn btn-dark btn-wide" type="submit" wire:loading.attr="disabled" wire:target="submit,receiptPhoto" style="margin-top: 18px">
+                <button class="btn btn-dark btn-wide" type="submit" @disabled(!$tariff || !$branch || !$branch->active) wire:loading.attr="disabled" wire:target="submit,receiptPhoto" style="margin-top: 18px">
                     {{ $d['payment_method'] === 'CASH' && $d['paid_now'] ? 'Simpan Pesanan & Terima Tunai ↗' : 'Simpan Pesanan Offline ↗' }}
                 </button>
             </form>
