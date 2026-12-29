@@ -1,6 +1,6 @@
 @use('App\Support\Puro')
 <section class="v3610-condition-section">
-    <div class="form-section-title">04 — KONDISI BARANG & PENILAIAN HARGA</div>
+    <div class="form-section-title">05 — KONDISI BARANG & PENILAIAN HARGA</div>
     <div class="notice warn"><strong>Peringatan Penilaian Kondisi:</strong> {{ $tariff->pricing_mode === 'QUOTE' ? 'Harga ditetapkan setelah penilaian.' : 'Harga ' . Puro::tariffPrice($tariff) . ' per ' . $tariff->unit . ' menyesuaikan tingkat keparahan kondisi barang.' }} Setiap barang dinilai masing-masing berdasarkan foto/fisik. Upload minimal 1, maksimal 3 foto per barang.</div>
     @foreach ($d['items'] as $i => $item)
         <div class="v3610-condition-card" wire:key="item-{{ $item['_key'] ?? $i }}">
@@ -11,9 +11,9 @@
             </div>
             <div class="v3610-condition-photos">
                 @foreach ($photos[$i] ?? [] as $index => $photo)
-                    <figure wire:key="booking-photo-{{ $i }}-{{ $photo->getFilename() }}">
+                    <figure class="v3610-condition-photo" wire:key="booking-photo-{{ $i }}-{{ $photo->getFilename() }}">
                         <img src="{{ $photo->temporaryUrl() }}" alt="Foto kondisi barang {{ $i + 1 }}">
-                        <button type="button" wire:click="removePhoto({{ $i }}, {{ $index }})" aria-label="Hapus foto {{ $index + 1 }} barang {{ $i + 1 }}">×</button>
+                        <button type="button" wire:click="removePhoto({{ $i }}, {{ $index }})" wire:loading.attr="disabled" aria-label="Hapus foto {{ $index + 1 }} barang {{ $i + 1 }}">×</button>
                     </figure>
                 @endforeach
             </div>
